@@ -1,0 +1,57 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/account/">Account</a></li>
+                    <li><span>Your reviews</span></li>
+                  </ul>
+
+                  <h1>Your reviews and tips</h1>
+
+                  <p>New ones are checked before they appear on the place's page.</p>
+
+                </div>
+
+              </div>
+{% if notice %}
+              <div class="row">
+
+                <p class="place-notice place-notice--{{ notice.type }}" role="status">{{ notice.message }}</p>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+{% for item in items %}
+                <article class="my-review">
+                  <h2><a href="{{ item.url }}">{{ item.place_name }}</a></h2>
+                  <p>
+                    {{ types[item.review_type] ?? item.review_type }}{% if item.review_rating %} &middot; <span aria-label="{{ item.review_rating }} out of 5 stars">{% for n in 1..5 %}{% if n <= item.review_rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span>{% endif %}
+                    &middot; <strong>{{ statuses[item.review_status] ?? item.review_status }}</strong>
+                    &middot; <small>{{ item.review_created|date('j M Y') }}</small>
+                  </p>
+{% if item.review_body %}
+                  <p>{{ item.review_body|nl2br }}</p>
+{% endif %}
+                  <form action="/account/reviews/{{ item.review_id }}/delete" method="post" onsubmit="return confirm('Delete this permanently?');">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button type="submit">Delete</button>
+                  </form>
+                </article>
+{% else %}
+                <p>You haven't written anything yet. Find a place and add a review or tip from its page.</p>
+{% endfor %}
+
+              </div>
+
+            </section>
+
+{% endblock %}

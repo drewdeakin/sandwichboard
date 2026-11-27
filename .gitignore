@@ -1,0 +1,5 @@
+config.json
+cache/
+public/adminer.php
+public/uploads/
+vendor/

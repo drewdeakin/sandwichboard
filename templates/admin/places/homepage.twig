@@ -1,0 +1,206 @@
+{% extends "base.twig" %}
+
+{% block script %}
+        <script type="text/javascript">
+
+          document.addEventListener('DOMContentLoaded', () => {
+            // Changing city resets the suburb filter, so submit straight away
+            const city = document.getElementById('filter_city');
+            if (city) {
+              city.addEventListener('change', () => {
+                const suburb = document.getElementById('filter_suburb');
+                if (suburb) suburb.value = '';
+                city.form.submit();
+              });
+            }
+          });
+
+        </script>
+{% endblock %}
+
+{% block main %}
+
+            <style>
+              .place-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+              .place-chips a { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; background: #eee; text-decoration: none; font-size: 0.9em; }
+              .place-chips a.is-active { background: #1f1f1f; color: #fff; }
+              .place-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+              .place-pill { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.85em; background: #eee; }
+              .place-pill-published, .place-pill-operational { background: #d9f2e1; }
+              .place-pill-pending, .place-pill-coming_soon, .place-pill-temporarily_closed { background: #fff0c2; }
+              .place-pill-hidden, .place-pill-permanently_closed, .place-pill-moved { background: #f5d6d6; }
+            </style>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Places</span></li>
+                  </ul>
+
+                  <div class="title-text_header">
+
+                    <h1>Places</h1>
+
+                    <div class="title-text_gap"></div>
+
+                    <ul class="title-text_actions">
+                      <li><a href="/admin/places/add">Add Place</a></li>
+                    </ul>
+
+                  </div>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+{% if toast.heading %}
+                    <p><strong>{{ toast.heading }}</strong></p>
+{% endif %}
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <ul class="place-chips">
+                  <li><a href="/admin/places/"{% if not filters.listing and not filters.missing %} class="is-active"{% endif %}>All ({{ counts.all }})</a></li>
+{% for status, label in options.listing %}
+                  <li><a href="?listing={{ status }}"{% if filters.listing == status %} class="is-active"{% endif %}>{{ label }} ({{ counts.listing[status] }})</a></li>
+{% endfor %}
+{% if counts.no_coords > 0 %}
+                  <li><a href="?missing=coords"{% if filters.missing == 'coords' %} class="is-active"{% endif %}>Missing coordinates ({{ counts.no_coords }})</a></li>
+{% endif %}
+                </ul>
+
+                <form method="get" action="/admin/places/" class="place-filters">
+
+                  <input class="form-input" type="search" name="q" placeholder="Search name or address" value="{{ filters.q }}">
+
+                  <select class="form-select" name="city" id="filter_city">
+                    <option value="">All cities</option>
+{% for city in cities %}
+                    <option value="{{ city.city_id }}"{% if filters.city == city.city_id %} selected{% endif %}>{{ city.city_name }}</option>
+{% endfor %}
+                  </select>
+{% if filter_suburbs %}
+
+                  <select class="form-select" name="suburb" id="filter_suburb">
+                    <option value="">All suburbs</option>
+{% for suburb in filter_suburbs %}
+                    <option value="{{ suburb.suburb_id }}"{% if filters.suburb == suburb.suburb_id %} selected{% endif %}>{{ suburb.suburb_name }}</option>
+{% endfor %}
+                  </select>
+{% endif %}
+
+                  <select class="form-select" name="listing">
+                    <option value="">Any listing</option>
+{% for status, label in options.listing %}
+                    <option value="{{ status }}"{% if filters.listing == status %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                  </select>
+
+                  <select class="form-select" name="trading">
+                    <option value="">Any trading status</option>
+{% for status, label in options.trading %}
+                    <option value="{{ status }}"{% if filters.trading == status %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                  </select>
+
+{% if cuisines %}
+                  <select class="form-select" name="cuisine">
+                    <option value="">Any cuisine</option>
+{% for c in cuisines %}
+                    <option value="{{ c.id }}"{% if filters.cuisine == c.id %} selected{% endif %}>{{ c.name }}</option>
+{% endfor %}
+                  </select>
+{% endif %}
+
+                  <select class="form-select" name="missing">
+                    <option value="">Nothing missing</option>
+                    <option value="coords"{% if filters.missing == 'coords' %} selected{% endif %}>Missing coordinates</option>
+                    <option value="address"{% if filters.missing == 'address' %} selected{% endif %}>Missing address</option>
+                    <option value="suburb"{% if filters.missing == 'suburb' %} selected{% endif %}>Missing suburb</option>
+                    <option value="cuisine"{% if filters.missing == 'cuisine' %} selected{% endif %}>Missing cuisine</option>
+                    <option value="photos"{% if filters.missing == 'photos' %} selected{% endif %}>Missing photos</option>
+                    <option value="menus"{% if filters.missing == 'menus' %} selected{% endif %}>Missing menus</option>
+                  </select>
+
+                  <button type="submit">Filter</button>
+                  <a href="/admin/places/">Reset</a>
+
+                </form>
+
+                <div class="table">
+
+                <table cellpadding="0" cellspacing="0">
+                  <thead>
+                    <tr>
+                      <th><a href="{{ sorts.name.url }}">Name{{ sorts.name.arrow|raw }}</a></th>
+                      <th><a href="{{ sorts.suburb.url }}">Suburb{{ sorts.suburb.arrow|raw }}</a></th>
+                      <th><a href="{{ sorts.city.url }}">City{{ sorts.city.arrow|raw }}</a></th>
+                      <th>Cuisine</th>
+                      <th><a href="{{ sorts.listing.url }}">Listing{{ sorts.listing.arrow|raw }}</a></th>
+                      <th><a href="{{ sorts.trading.url }}">Trading{{ sorts.trading.arrow|raw }}</a></th>
+                      <th>Map</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+{% for place in data %}
+                    <tr>
+                      <td><a href="/admin/places/{{ place.place_id }}/edit">{{ place.place_name }}</a></td>
+                      <td>{% if place.suburb_name %}{{ place.suburb_name }}{% else %}&mdash;{% endif %}</td>
+                      <td>{{ place.city_name }}</td>
+                      <td>{% if place.cuisines %}{{ place.cuisines }}{% else %}&mdash;{% endif %}</td>
+                      <td><span class="place-pill place-pill-{{ place.place_listing }}">{{ options.listing[place.place_listing] }}</span></td>
+                      <td><span class="place-pill place-pill-{{ place.place_trading }}">{{ options.trading[place.place_trading] }}</span></td>
+                      <td>{% if place.lat is not null and place.long is not null %}&#10003;{% else %}&mdash;{% endif %}</td>
+                      <td>
+                        <a href="/admin/places/{{ place.place_id }}/edit">Edit</a>
+{% if place.place_listing == 'published' %}
+                        <a href="/{{ place.city_slug }}{% if place.suburb_slug %}/{{ place.suburb_slug }}{% endif %}/{{ place.place_slug }}" target="_blank" rel="noopener">View</a>
+{% endif %}
+                      </td>
+                    </tr>
+{% else %}
+                    <tr>
+                      <td colspan="8" style="text-align: center;">No places match these filters</td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+
+                </div>
+
+{% if pagination.total_pages > 1 %}
+                <div class="pagination">
+{% if pagination.prev %}
+                  <a href="{{ pagination.prev }}">Previous</a>
+{% endif %}
+                  <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} total)</span>
+{% if pagination.next %}
+                  <a href="{{ pagination.next }}">Next</a>
+{% endif %}
+                </div>
+{% else %}
+                <p>{{ pagination.total }} place{{ pagination.total == 1 ? '' : 's' }}</p>
+{% endif %}
+
+              </div>
+
+            </section>
+
+{% endblock %}

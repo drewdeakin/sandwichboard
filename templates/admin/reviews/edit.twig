@@ -1,0 +1,173 @@
+{% extends "base.twig" %}
+
+{% set scripts = [ { 'src': 'admin/reviews.js' } ] %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><a href="/admin/reviews/">Reviews</a></li>
+                    <li><span>{{ review ? 'Edit' : 'Add' }}</span></li>
+                  </ul>
+
+                  <h1>{{ review ? 'Edit review' : 'Add review or tip' }}</h1>
+{% if review and review.user_id %}
+
+                  <p>Submitted by account #{{ review.user_id }}. The site shows that account's current username; the name below is only a record of what was used when it was posted.</p>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if form.error.form %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>{{ form.error.form.0 }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <form action="{{ review ? '/admin/reviews/' ~ review.review_id ~ '/edit' : '/admin/reviews/add' }}" method="post" id="review-form">
+
+                  <div class="form-grid{% if form.error.place_id %} has-error{% endif %}">
+                    <label class="form-label" for="review_place_text">Place</label>
+                    <div>
+                      <input type="hidden" name="place_id" id="review_place_id" value="{{ form.value.place_id }}">
+                      <input class="form-input" type="text" id="review_place_text" list="review_place_options" autocomplete="off" placeholder="Search for a place" value="{{ place_label }}">
+                      <datalist id="review_place_options"></datalist>
+{% if form.error.place_id %}
+                      <p class="form-input-hint">{{ form.error.place_id.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_type %} has-error{% endif %}">
+                    <label class="form-label" for="review_type">Type</label>
+                    <div>
+                      <select class="form-select" name="review_type" id="review_type">
+{% for value, label in review_types %}
+                        <option value="{{ value }}"{% if form.value.review_type == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.review_type %}
+                      <p class="form-input-hint">{{ form.error.review_type.0 }}</p>
+{% endif %}
+                      <p class="form-input-hint" style="display: block;">A review has a star rating. A tip is a short pointer (what to order, when to go) with no stars.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_name %} has-error{% endif %}">
+                    <label class="form-label" for="review_name">Shown as</label>
+                    <div>
+                      <input class="form-input" type="text" name="review_name" id="review_name" maxlength="{{ review_limits.name }}" placeholder="Sam T." value="{{ form.value.review_name }}">
+{% if form.error.review_name %}
+                      <p class="form-input-hint">{{ form.error.review_name.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_rating %} has-error{% endif %}" data-review-only>
+                    <label class="form-label" for="review_rating">Rating</label>
+                    <div>
+                      <select class="form-select" name="review_rating" id="review_rating">
+                        <option value="">Choose...</option>
+{% for n in 5..1 %}
+                        <option value="{{ n }}"{% if form.value.review_rating == n %} selected{% endif %}>{{ n }} star{{ n == 1 ? '' : 's' }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.review_rating %}
+                      <p class="form-input-hint">{{ form.error.review_rating.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_body %} has-error{% endif %}">
+                    <label class="form-label" for="review_body">Text</label>
+                    <div>
+                      <textarea class="form-input" name="review_body" id="review_body" rows="6" data-max-review="{{ review_limits.review_body }}" data-max-tip="{{ review_limits.tip_body }}">{{ form.value.review_body }}</textarea>
+                      <p class="form-input-hint" style="display: block;" id="review_body_count"></p>
+{% if form.error.review_body %}
+                      <p class="form-input-hint">{{ form.error.review_body.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_visited_on %} has-error{% endif %}" data-review-only>
+                    <label class="form-label" for="review_visited_on">Visited on</label>
+                    <div>
+                      <input class="form-input" type="date" name="review_visited_on" id="review_visited_on" value="{{ form.value.review_visited_on }}">
+{% if form.error.review_visited_on %}
+                      <p class="form-input-hint">{{ form.error.review_visited_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_written_on %} has-error{% endif %}">
+                    <label class="form-label" for="review_written_on">Written on</label>
+                    <div>
+                      <input class="form-input" type="date" name="review_written_on" id="review_written_on" value="{{ form.value.review_written_on }}">
+                      <p class="form-input-hint" style="display: block;">Leave blank for today. Older reviews count for less in the star rating, so set this if you're entering an old one.</p>
+{% if form.error.review_written_on %}
+                      <p class="form-input-hint">{{ form.error.review_written_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.review_status %} has-error{% endif %}">
+                    <label class="form-label" for="review_status">Status</label>
+                    <div>
+                      <select class="form-select" name="review_status" id="review_status">
+{% for value, label in review_statuses %}
+                        <option value="{{ value }}"{% if form.value.review_status == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+                      <p class="form-input-hint" style="display: block;">Only Published reviews are shown and counted.</p>
+{% if form.error.review_status %}
+                      <p class="form-input-hint">{{ form.error.review_status.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+                    <span></span>
+                    <div>
+                      <button type="submit">Save</button>
+                      <a href="/admin/reviews/{% if review %}?place={{ review.place_id }}{% endif %}">Cancel</a>
+                    </div>
+                  </div>
+
+                </form>
+{% if review %}
+                <form action="/admin/reviews/{{ review.review_id }}/delete" method="post" onsubmit="return confirm('Delete this permanently?');">
+                  <p><button type="submit">Delete</button></p>
+                </form>
+{% endif %}
+              </div>
+
+            </section>
+
+{% endblock %}

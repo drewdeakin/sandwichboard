@@ -1,0 +1,51 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><span>HTML Sitemap</span></li>
+                  </ul>
+
+                  <h1>HTML Sitemap</h1>
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <div class="sitemap">
+
+{% for sitemap in sitemap | sort((a, b) => a.title|lower <=> b.title|lower) %}
+                  <div class="sitemap_item">
+
+{% if sitemap.url %}
+                    <h3><a href="{{ sitemap.url }}">{{ sitemap.title }}</a></h3>
+
+{% else %}
+                    <h3>{{ sitemap.title }}</h3>
+
+{% endif %}
+{% if sitemap.children %}
+                    <ul>
+{% for child in sitemap.children %}
+                      <li><a href="{{ child.url }}">{{ child.title }}</a></li>
+{% endfor %}
+                    </ul>
+
+{% endif %}
+                  </div>
+{% endfor %}
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><span>Manage</span></li>
+                  </ul>
+
+                  <h1>Manage</h1>
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <ul class="modules">
+{% for item in manage|sort((a, b) => a.label <=> b.label) %}
+                  <li class="aria-item">
+                    <div class="aria-container">
+                      {{ item.icon|raw }}
+                      <p class="module_item"><a href="{{ item.href }}">{{ item.label }}</a></p>
+                      <p class="module_count">{{ item.count }}</p>
+                      <p class="module_stat">{{ item.stat }}</p>
+                    </div>
+                    <a href="{{ item.href }}" class="aria-link">"{{ item.label }}"</a>
+                  </li>
+{% endfor %}
+                </ul>
+
+              </div>
+
+            </section>
+
+{% endblock %}

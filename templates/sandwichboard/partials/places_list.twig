@@ -1,0 +1,24 @@
+{% if places %}
+<ul class="places-list">
+{% for place in places %}
+  <li class="place-card">
+
+    <div class="place-card__head">
+      <div class="place-card__title">
+
+        <h3><a href="/{{ place.city_slug }}{% if place.suburb_slug %}/{{ place.suburb_slug }}{% endif %}/{{ place.place_slug }}/">{{ place.place_name }}</a></h3>
+{% if place.suburb_slug %}
+        <div><a href="/{{ place.city_slug }}/{{ place.suburb_slug }}/" class="place-card__suburb">{{ place.suburb_name }}</a></div>
+{% endif %}
+{% if place.place_address %}
+        <div><p class="place-card__address">{{ place.place_address }}{% if place.suburb_slug %}, {{ place.suburb_name }}{% endif %}, {{ place.city_name }}</p></div>
+{% endif %}
+
+      </div>
+
+    </div>
+
+  </li>
+{% endfor %}
+</ul>
+{% endif %}

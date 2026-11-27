@@ -1,0 +1,174 @@
+{% extends "base.twig" %}
+
+{% set scripts = [ { 'src': 'admin/menus.js' } ] %}
+
+{% block main %}
+
+            <style>
+              .mnu-count { margin: 0 0 0.75rem; opacity: 0.75; }
+              .mnu-section { border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 8px; padding: 0.75rem; margin: 0 0 1rem; background: #fff; }
+              .mnu-section-head { display: grid; grid-template-columns: 2fr 3fr auto; gap: 0.5rem; align-items: center; }
+              .mnu-controls { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+              .mnu-items { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+              .mnu-item { display: grid; grid-template-columns: minmax(10rem, 3fr) 6rem minmax(9rem, 2fr) auto auto; gap: 0.4rem 0.5rem; padding: 0.5rem 0; border-top: 1px solid rgba(0, 0, 0, 0.08); align-items: center; }
+              .mnu-item .mnu-desc { grid-column: 1 / 4; }
+              .mnu-item .mnu-controls { grid-column: 4 / 6; justify-content: flex-end; }
+              .mnu-flags { display: flex; gap: 0.6rem; }
+              .mnu-flags label { white-space: nowrap; }
+              .mnu-item input[type=text], .mnu-item select, .mnu-section-head input[type=text] { width: 100%; }
+              .mnu-paste textarea { width: 100%; min-height: 9rem; font-family: monospace; }
+              .mnu-msg { min-height: 1.2em; margin: 0.4rem 0 0; }
+              .mnu-errors { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+              @media (max-width: 760px) {
+                .mnu-section-head, .mnu-item { grid-template-columns: 1fr 1fr; }
+                .mnu-item .mnu-desc, .mnu-item .mnu-controls { grid-column: 1 / 3; }
+              }
+            </style>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><a href="/admin/places/">Places</a></li>
+                    <li><a href="/admin/places/{{ place.place_id }}/edit">{{ place.place_name }}</a></li>
+{% if menu %}
+                    <li><span>Edit menu</span></li>
+{% else %}
+                    <li><span>Add menu</span></li>
+{% endif %}
+                  </ul>
+
+{% if menu %}
+                  <h1>Edit '{{ menu.menu_name }}'</h1>
+{% else %}
+                  <h1>Add menu to '{{ place.place_name }}'</h1>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+{% if toast.heading %}
+                    <p><strong>{{ toast.heading }}</strong></p>
+{% endif %}
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if form.error.form %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+                    <p>{{ form.error.form.0 }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+{% if menu %}
+                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}" method="post" id="menu-form">
+{% else %}
+                <form action="/admin/places/{{ place.place_id }}/menus/add" method="post" id="menu-form">
+{% endif %}
+
+                  <div class="form-grid{% if form.error.menu_name %} has-error{% endif %}">
+                    <label class="form-label" for="menu_name">Name</label>
+                    <div>
+                      <input class="form-input" type="text" name="menu_name" id="menu_name" maxlength="255" placeholder="Dinner menu" value="{{ form.value.menu_name }}">
+{% if form.error.menu_name %}
+                      <p class="form-input-hint">{{ form.error.menu_name.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.menu_status %} has-error{% endif %}">
+                    <label class="form-label" for="menu_status">Status</label>
+                    <div>
+                      <select class="form-select" name="menu_status" id="menu_status">
+{% for value, label in menu_statuses %}
+                        <option value="{{ value }}"{% if form.value.menu_status == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+                      <p class="form-input-hint" style="display: block;">Only Published menus appear on the public page.</p>
+{% if form.error.menu_status %}
+                      <p class="form-input-hint">{{ form.error.menu_status.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-grid_divider{% if form.error.menu_data %} has-error{% endif %}">
+                    <label class="form-label">Menu</label>
+                    <div>
+                      <input type="hidden" name="menu_data" id="menu_data" value="{{ menu_data }}">
+
+                      <details class="mnu-paste">
+                        <summary>Paste a menu</summary>
+                        <p class="form-input-hint" style="display: block;">One item per line. A line on its own that ends with a colon, starts with #, or is in CAPITALS starts a new section. Use &quot; - &quot; or &quot; | &quot; between the name and the description, and put the price at the end. Add (V), (VG) or (GF) for vegetarian, vegan or gluten free. Nothing is saved until you press Save.</p>
+                        <textarea id="menu-paste" placeholder="STARTERS&#10;Garlic bread - toasted sourdough, herb butter (V) 8&#10;Soup of the day $12&#10;&#10;BURGERS&#10;Classic Beef - cheddar, pickles, special sauce 18.50"></textarea>
+                        <p><button type="button" id="menu-paste-add">Add to menu</button></p>
+                        <p class="mnu-msg" id="menu-paste-msg" role="status" aria-live="polite"></p>
+                      </details>
+
+                      <p class="mnu-count" id="mnu-count"></p>
+
+                      <div id="menu-editor" data-dish-types="{{ dish_types|json_encode|e('html_attr') }}" data-max-sections="{{ menu_limits.max_sections }}" data-max-items="{{ menu_limits.max_items }}"></div>
+
+                      <p><button type="button" id="menu-add-section">+ Add section</button></p>
+{% if form.error.menu_data %}
+                      <ul class="mnu-errors">
+{% for message in form.error.menu_data %}
+                        <li class="form-input-hint">{{ message }}</li>
+{% endfor %}
+                      </ul>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-buttons">
+
+                    <div></div>
+
+                    <div>
+
+                      <button type="submit">Save</button>
+{% if menu %}
+                      <button type="submit" name="after" value="place">Save &amp; back to place</button>
+{% endif %}
+
+                    </div>
+
+                  </div>
+
+                </form>
+
+              </div>
+{% if menu %}
+
+              <div class="row">
+
+                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}/delete" method="post" onsubmit="return confirm('Delete this menu and everything on it? This can\'t be undone.');">
+                  <button type="submit">Delete menu</button>
+                </form>
+
+              </div>
+{% endif %}
+
+            </section>
+
+{% endblock %}

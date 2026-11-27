@@ -1,0 +1,148 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <style>
+              .place-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+              .place-chips a { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; background: #eee; text-decoration: none; font-size: 0.9em; }
+              .place-chips a.is-active { background: #1f1f1f; color: #fff; }
+              .place-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+              .place-pill { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.85em; background: #eee; }
+              .place-pill-published { background: #d9f2e1; }
+              .place-pill-pending { background: #fff0c2; }
+              .rev-stars { color: #c98a00; white-space: nowrap; }
+              .rev-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; align-items: center; }
+              .rev-actions form { margin: 0; }
+            </style>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Reviews</span></li>
+                  </ul>
+
+                  <h1>Reviews</h1>
+
+                  <p><a href="/admin/reviews/add{% if filters.place %}?place={{ filters.place }}{% endif %}">+ Add review or tip</a></p>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if missing_table %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>The reviews table isn't there yet. Run places-part7.sql first.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+              <div class="row">
+
+                <ul class="place-chips">
+                  <li><a href="/admin/reviews/"{% if not filters.status and not filters.type and not filters.place and not filters.q %} class="is-active"{% endif %}>All ({{ counts.all }})</a></li>
+{% for status, label in statuses %}
+                  <li><a href="?status={{ status }}"{% if filters.status == status %} class="is-active"{% endif %}>{{ label }} ({{ counts.status[status] }})</a></li>
+{% endfor %}
+                </ul>
+
+                <form method="get" action="/admin/reviews/" class="place-filters">
+
+                  <input class="form-input" type="search" name="q" placeholder="Search name, text or place" value="{{ filters.q }}">
+
+                  <select class="form-select" name="status">
+                    <option value="">Any status</option>
+{% for status, label in statuses %}
+                    <option value="{{ status }}"{% if filters.status == status %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                  </select>
+
+                  <select class="form-select" name="type">
+                    <option value="">Reviews and tips</option>
+{% for type, label in types %}
+                    <option value="{{ type }}"{% if filters.type == type %} selected{% endif %}>{{ label }}s</option>
+{% endfor %}
+                  </select>
+{% if filters.place %}
+                  <input type="hidden" name="place" value="{{ filters.place }}">
+{% endif %}
+                  <button type="submit">Filter</button>
+{% if filters.place %}
+                  <span>Place: <strong>{{ place_name }}</strong> <a href="/admin/reviews/">(clear)</a></span>
+{% endif %}
+                </form>
+
+{% if data %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>Place</th><th>From</th><th>Type</th><th>Rating</th><th>Text</th><th>Status</th><th>Date</th><th></th></tr>
+                  </thead>
+                  <tbody>
+{% for r in data %}
+                    <tr>
+                      <td><a href="?place={{ r.place_id }}">{{ r.place_name }}</a></td>
+                      <td>{{ r.review_name }}</td>
+                      <td>{{ types[r.review_type] ?? r.review_type }}</td>
+                      <td>{% if r.review_rating %}<span class="rev-stars" title="{{ r.review_rating }} of 5">{% for i in 1..r.review_rating %}&#9733;{% endfor %}</span>{% endif %}</td>
+                      <td>{{ r.excerpt }}</td>
+                      <td><span class="place-pill place-pill-{{ r.review_status }}">{{ statuses[r.review_status] ?? r.review_status }}</span></td>
+                      <td>{{ r.review_created|date('j M Y') }}</td>
+                      <td>
+                        <div class="rev-actions">
+{% if r.review_status != 'published' %}
+                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status"><input type="hidden" name="review_status" value="published"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Publish</button></form>
+{% endif %}
+{% if r.review_status != 'hidden' %}
+                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status"><input type="hidden" name="review_status" value="hidden"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Hide</button></form>
+{% endif %}
+                          <a href="/admin/reviews/{{ r.review_id }}/edit">Edit</a>
+                        </div>
+                      </td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No reviews match.</p>
+{% endif %}
+{% if pagination.total_pages > 1 %}
+                <div class="pagination">
+{% if pagination.prev %}
+                  <a href="{{ pagination.prev }}">Previous</a>
+{% endif %}
+                  <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} total)</span>
+{% if pagination.next %}
+                  <a href="{{ pagination.next }}">Next</a>
+{% endif %}
+                </div>
+{% endif %}
+
+                <h2>Star ratings</h2>
+                <p class="form-input-hint" style="display: block;">Ratings are recalculated every night and whenever a review is published, hidden, edited or deleted here. A place shows stars once it has {{ params.min_reviews }} published star reviews. Newer reviews count for more (they lose half their weight every {{ params.half_life|round }} days), and every place starts from a neutral {{ params.baseline }} stars worth {{ params.prior|round }} reviews.</p>
+                <form method="post" action="/admin/reviews/recalculate"><button type="submit">Recalculate all now</button></form>
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}

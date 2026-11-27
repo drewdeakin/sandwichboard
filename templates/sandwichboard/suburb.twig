@@ -1,0 +1,62 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/{{ suburb.city_slug }}/">{{ suburb.city_name }}</a></li>
+                    <li><span>{{ suburb.suburb_name }}</span></li>
+                  </ul>
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <div class="places">
+
+{# Sort #}
+                  <nav class="sort">
+                    Sort by:
+{% for key, label in { name: 'Name', newest: 'Newest' } %}
+{% set next_dir = (pagination.sort == key and pagination.dir == 'asc') ? 'desc' : 'asc' %}
+                      <a href="?sort={{ key }}&dir={{ next_dir }}" {% if pagination.sort == key %}class="active"{% endif %}>{{ label }}</a>
+{% endfor %}
+                  </nav>
+
+{% include "sandwichboard/partials/places_list.twig" with { places: places } only %}
+
+{# Pagination #}
+{% if pagination.total_pages > 1 %}
+                  <nav class="pagination">
+{% if pagination.page > 1 %}
+                    <a href="?sort={{ pagination.sort }}&dir={{ pagination.dir }}&page={{ pagination.page - 1 }}" rel="prev">&larr; Prev</a>
+{% endif %}
+
+{% for p in range(1, pagination.total_pages) %}
+{% if p == pagination.page %}
+                    <strong>{{ p }}</strong>
+{% else %}
+                    <a href="?sort={{ pagination.sort }}&dir={{ pagination.dir }}&page={{ p }}">{{ p }}</a>
+{% endif %}
+{% endfor %}
+
+{% if pagination.page < pagination.total_pages %}
+                    <a href="?sort={{ pagination.sort }}&dir={{ pagination.dir }}&page={{ pagination.page + 1 }}" rel="next">Next &rarr;</a>
+{% endif %}
+                  </nav>
+{% endif %}
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

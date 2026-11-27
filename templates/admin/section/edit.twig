@@ -1,0 +1,102 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><a href="/admin/{{ section.slug }}/">{{ section.label }}</a></li>
+{% if item %}
+                    <li><span>Edit</span></li>
+{% else %}
+                    <li><span>Add</span></li>
+{% endif %}
+                  </ul>
+
+{% if item %}
+                  <h1>Edit {{ section.label }}</h1>
+{% else %}
+                  <h1>Add {{ section.label }}</h1>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+{% if toast.heading %}
+                    <p><strong>{{ toast.heading }}</strong></p>
+{% endif %}
+                    <p>{{ toast.message|raw }}</p>
+{% if toast.actions %}
+                    <ul>
+{% for action in toast.actions %}
+                      <li><a href="{{ action.href }}">{{ action.label }}</a></li>
+{% endfor %}
+                    </ul>
+{% endif %}
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+{% if item %}
+                <form action="/admin/{{ section.slug }}/{{ attribute( item, section.primary_key ) }}/edit" method="post">
+{% else %}
+                <form action="/admin/{{ section.slug }}/add" method="post">
+{% endif %}
+
+{% for name, field in section.fields %}
+                  <div class="form-grid{% if form.error[name] is defined %} has-error{% endif %}">
+                    <label class="form-label" for="{{ name }}">{{ field.label }}</label>
+                    <div>
+{% if field.type == 'textarea' %}
+                      <textarea class="form-input" name="{{ name }}" id="{{ name }}" placeholder="{{ field.label }}">{{ attribute( form.value, name ) }}</textarea>
+{% elseif field.type == 'relation' %}
+                      <select class="form-select" name="{{ name }}" id="{{ name }}">
+                        <option value="">— Select {{ field.label }} —</option>
+{% for option in attribute( options, name ) %}
+                        <option value="{{ attribute( option, field.value_column ) }}"{% if attribute( form.value, name ) == attribute( option, field.value_column ) %} selected{% endif %}>{{ attribute( option, field.label_column ) }}</option>
+{% endfor %}
+                      </select>
+{% else %}
+                      <input class="form-input" type="text" name="{{ name }}" id="{{ name }}" placeholder="{{ field.label }}" value="{{ attribute( form.value, name ) }}">
+{% endif %}
+{% if form.error[name] is defined %}
+                      <p class="form-input-hint">{{ form.error[name].0|raw }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+{% endfor %}
+                  <div class="form-grid form-buttons">
+
+                    <div></div>
+
+                    <div>
+
+                      <button type="submit">Submit</button>
+
+                    </div>
+
+                  </div>
+
+                </form>
+
+              </div>
+
+            </section>
+
+{% endblock %}

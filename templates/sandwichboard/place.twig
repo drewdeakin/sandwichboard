@@ -1,0 +1,327 @@
+{% extends "base.twig" %}
+
+{% set scripts = [ { 'src': 'place-feedback.js' } ] %}
+
+{% block main %}
+{% set status = place.place_trading ?? 'unknown' %}
+{% set price_labels = { 1: '$', 2: '$$', 3: '$$$', 4: '$$$$' } %}
+
+{# Structured data for search engines #}
+{% set ld = { '@context': 'https://schema.org', '@type': 'Restaurant', 'name': place.place_name } %}
+{% set address = { '@type': 'PostalAddress', 'streetAddress': place.place_address, 'addressLocality': place.suburb_name ?: place.city_name, 'addressCountry': 'NZ' } %}
+{% set ld = ld|merge({ 'address': address }) %}
+{% if place.place_phone %}{% set ld = ld|merge({ 'telephone': place.place_phone }) %}{% endif %}
+{% if place.place_price %}{% set ld = ld|merge({ 'priceRange': price_labels[place.place_price] }) %}{% endif %}
+{% if place.lat and place.long %}{% set ld = ld|merge({ 'geo': { '@type': 'GeoCoordinates', 'latitude': place.lat, 'longitude': place.long } }) %}{% endif %}
+{% if cuisines %}{% set ld = ld|merge({ 'servesCuisine': cuisines|map(c => c.name) }) %}{% endif %}
+{% if images %}{% set ld = ld|merge({ 'image': images|map(i => i.url) }) %}{% endif %}
+{% if rating %}{% set ld = ld|merge({ 'aggregateRating': { '@type': 'AggregateRating', 'ratingValue': rating.value, 'reviewCount': rating.count, 'bestRating': 5, 'worstRating': 1 } }) %}{% endif %}
+            <script type="application/ld+json">{{ ld|json_encode|raw }}</script>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/{{ place.city_slug }}/">{{ place.city_name }}</a></li>
+{% if place.suburb_slug %}
+                    <li><a href="/{{ place.city_slug }}/{{ place.suburb_slug }}/">{{ place.suburb_name }}</a></li>
+{% endif %}
+                    <li><span>{{ place.place_name }}</span></li>
+                  </ul>
+
+                  <h1>{{ place.place_name }}</h1>
+
+                  <p class="place-summary">
+{% if rating %}
+                    <span class="place-rating" title="{{ rating.value }} out of 5 from {{ rating.count }} reviews"><span aria-hidden="true">{% for n in 1..5 %}{% if n <= rating.value|round %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span> <strong>{{ rating.value }}</strong> <a href="#reviews">({{ rating.count }} review{{ rating.count == 1 ? '' : 's' }})</a></span>
+{% endif %}
+{% if place.place_price %}
+                    <span class="place-price" title="Price range">{{ price_labels[place.place_price] }}</span>
+{% endif %}
+{% for cuisine in cuisines %}
+                    <span class="place-cuisine{{ cuisine.primary ? ' is-primary' : '' }}">{{ cuisine.name }}</span>
+{% endfor %}
+                  </p>
+
+{% if status == 'coming_soon' %}
+                  <p class="place-status place-status--coming-soon"><strong>Coming soon</strong>{% if place.place_opens_on %} &mdash; opens {{ place.place_opens_on|date('j F Y') }}{% endif %}</p>
+{% elseif status == 'temporarily_closed' %}
+                  <p class="place-status place-status--closed"><strong>Temporarily closed</strong>{% if place.place_closed_on %} since {{ place.place_closed_on|date('j F Y') }}{% endif %}{% if place.place_reopens_on %}, reopening {{ place.place_reopens_on|date('j F Y') }}{% endif %}</p>
+{% elseif status == 'permanently_closed' %}
+                  <p class="place-status place-status--closed"><strong>Permanently closed</strong>{% if place.place_closed_on %} on {{ place.place_closed_on|date('j F Y') }}{% endif %}</p>
+{% elseif status == 'moved' %}
+                  <p class="place-status place-status--moved"><strong>This place has moved</strong>{% if place.place_closed_on %} (closed here {{ place.place_closed_on|date('j F Y') }}){% endif %}.{% if moved_to %} Find it now at <a href="{{ moved_to.url }}">{{ moved_to.name }}</a>.{% endif %}</p>
+{% endif %}
+{% if place.place_trading_note %}
+                  <p class="place-status-note">{{ place.place_trading_note }}</p>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if images %}
+              <div class="row">
+
+                <div class="place__gallery" id="photos">
+{% for image in images %}
+                  <figure class="place-photo{{ loop.first ? ' is-cover' : '' }}">
+                    <a href="{{ image.url }}"><img src="{{ loop.first ? image.url : image.thumb }}" alt="{{ image.alt ?: place.place_name }}" width="{{ image.width }}" height="{{ image.height }}" loading="{{ loop.first ? 'eager' : 'lazy' }}"></a>
+{% if image.caption or image.credit %}
+                    <figcaption>{{ image.caption }}{% if image.credit %} <small>Photo: {{ image.credit }}</small>{% endif %}</figcaption>
+{% endif %}
+                  </figure>
+{% endfor %}
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <div class="place">
+
+                  <div class="place__menu">
+
+                    <h2>Menus</h2>
+
+{% if not menus %}
+                    <p>We don't have a menu for {{ place.place_name }} yet.</p>
+{% endif %}
+{% if menus|length > 1 %}
+                    <nav class="menu__nav">
+{% for menu in menus %}
+                      <a href="#{{ menu.menu_slug }}">{{ menu.menu_name }}</a>
+{% endfor %}
+                    </nav>
+{% endif %}
+
+{% for menu in menus %}
+                    <div class="menu__section" id="{{ menu.menu_slug }}">
+
+{% if menus|length > 1 %}
+                      <h3 class="menu__name">{{ menu.menu_name }}</h3>
+{% endif %}
+{% for section in menu.sections %}
+                      <h3>{{ section.section_name }}</h3>
+{% if section.section_description %}
+                      <p class="menu__section-description">{{ section.section_description }}</p>
+{% endif %}
+
+                      <ul class="menu__items">
+{% for item in section.items %}
+                        <li>
+                          <div class="menu-item__header">
+                            <div class="menu-item__wrap">
+                              <p class="menu-item__title">{{ item.item_name }}</p>
+{% if item.item_vegan %}
+                              <abbr class="menu-item__tag" title="Vegan">VG</abbr>
+{% elseif item.item_vegetarian %}
+                              <abbr class="menu-item__tag" title="Vegetarian">V</abbr>
+{% endif %}
+{% if item.item_gluten_free %}
+                              <abbr class="menu-item__tag" title="Gluten free">GF</abbr>
+{% endif %}
+                            </div>
+{% if item.item_price is not null %}
+                            <p class="menu-item__price">${{ item.item_price|number_format(2) }}</p>
+{% endif %}
+                          </div>
+{% if item.item_description %}
+                          <p class="menu-item__description">{{ item.item_description }}</p>
+{% endif %}
+{% if item.dish_name %}
+                          <p class="menu-item__dish">{{ item.dish_name }}</p>
+{% endif %}
+                        </li>
+{% endfor %}
+                      </ul>
+
+{% endfor %}
+{% if menu.menu_updated %}
+                      <p class="menu__updated">Menu last updated {{ menu.menu_updated|date('j F Y') }}. Prices and dishes change, so check with the venue.</p>
+{% endif %}
+                    </div>
+{% endfor %}
+{% if menus %}
+                    <p class="menu__key"><abbr title="Vegetarian">V</abbr> vegetarian &middot; <abbr title="Vegan">VG</abbr> vegan &middot; <abbr title="Gluten free">GF</abbr> gluten free</p>
+{% endif %}
+
+                  </div>
+                  <div class="place__details">
+
+                    <div>
+
+                      <div class="place-details__address">
+                        <h4>Address</h4>
+{% if place.building_name %}
+                        <p>Located in: {{ place.building_name }}</p>
+{% endif %}
+                        <p>{{ place.place_address }}, {{ place.suburb_name ? place.suburb_name ~ ', ' : '' }}{{ place.city_name }}</p>
+{% if place.lat and place.long %}
+                        <p><a href="https://www.openstreetmap.org/?mlat={{ place.lat }}&amp;mlon={{ place.long }}#map=17/{{ place.lat }}/{{ place.long }}" rel="noopener">View on map</a></p>
+{% endif %}
+                      </div>
+{% if hours %}
+                      <div class="place-details__hours">
+{% for set in hours %}
+                        <h4>{{ set.label }}</h4>
+{% if set.status %}
+                        <p class="place-hours__status {{ set.open_now ? 'is-open' : 'is-closed' }}">{{ set.status|raw }}</p>
+{% endif %}
+
+{% for row in set.groups %}
+                        <div class="place-hours__group">
+                          <p>{{ row.days }}</p>
+                          <p>{{ row.text }}</p>
+                        </div>
+{% endfor %}
+
+{% endfor %}
+{% if place.place_hours_note %}
+                        <p class="place-hours-note">{{ place.place_hours_note }}</p>
+{% endif %}
+                      </div>
+{% endif %}
+{% if place.place_phone %}
+                      <div class="place-details__contact">
+                        <h4>Contact</h4>
+                        <p><a href="tel:{{ place.place_phone }}">{{ place.place_phone }}</a></p>
+                      </div>
+{% endif %}
+{% if links %}
+                      <div class="place-details__links">
+{% for group in links %}
+                        <h4>{{ group.label }}</h4>
+                        <ul>
+{% for link in group.links %}
+                          <li><a href="{{ link.url }}" rel="noopener nofollow" target="_blank">{{ link.label }}</a></li>
+{% endfor %}
+                        </ul>
+{% endfor %}
+                      </div>
+{% endif %}
+{% if place.place_verified_on %}
+                      <p class="place-details__verified"><small>Details checked {{ place.place_verified_on|date('j F Y') }}</small></p>
+{% endif %}
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+{% if tips %}
+              <div class="row">
+
+                <div class="place__tips" id="tips">
+
+                  <h2>Tips</h2>
+
+                  <ul>
+{% for tip in tips %}
+                    <li>{{ tip.review_body }} <small>&mdash; {{ tip.author }}</small></li>
+{% endfor %}
+                  </ul>
+
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <div class="place__feedback" id="review-form">
+
+                  <h2>Add a review or tip</h2>
+{% if notice %}
+                  <p class="place-notice place-notice--{{ notice.type }}" role="status">{{ notice.message }}</p>
+{% endif %}
+{% if not review_form.account %}
+                  <p><a href="/login/">Log in</a> to share a review or tip about {{ place.place_name }}. Reviews are checked before they appear.</p>
+{% elseif not review_form.username %}
+                  <p>Choose a username to post under, then come back here: <a href="/account/#username">Choose a username</a>.</p>
+{% else %}
+{% if review_form.error.form %}
+                  <p class="place-notice place-notice--error" role="alert">{{ review_form.error.form.0 }}</p>
+{% endif %}
+                  <form action="/place/{{ place.place_id }}/feedback" method="post" id="feedback-form" novalidate>
+
+                    <input type="hidden" name="csrf" value="{{ review_form.csrf }}">
+
+                    <fieldset class="feedback__type">
+                      <legend>What are you sharing?</legend>
+                      <label><input type="radio" name="review_type" value="review"{% if review_form.value.review_type == 'review' %} checked{% endif %}{% if review_form.reviewed %} disabled{% endif %}> Review</label>
+                      <label><input type="radio" name="review_type" value="tip"{% if review_form.value.review_type == 'tip' %} checked{% endif %}{% if review_form.tips_left < 1 %} disabled{% endif %}> Tip</label>
+{% if review_form.reviewed %}
+                      <p class="feedback__hint">You've already reviewed this place. You can still leave a tip.</p>
+{% endif %}
+                      <p class="feedback__hint">A review has a star rating. A tip is a short pointer, like what to order or when to go.</p>
+{% if review_form.error.review_type %}
+                      <p class="feedback__error">{{ review_form.error.review_type.0 }}</p>
+{% endif %}
+                    </fieldset>
+
+                    <p class="feedback__posting-as">Posting as <strong>{{ review_form.username }}</strong> (<a href="/account/#username">change</a>)</p>
+
+                    <fieldset class="feedback__rating" data-feedback-review-only>
+                      <legend>Rating</legend>
+{% for n in 5..1 %}
+                      <label><input type="radio" name="review_rating" value="{{ n }}"{% if review_form.value.review_rating == n %} checked{% endif %}> {{ n }} star{{ n == 1 ? '' : 's' }}</label>
+{% endfor %}
+{% if review_form.error.review_rating %}
+                      <p class="feedback__error">{{ review_form.error.review_rating.0 }}</p>
+{% endif %}
+                    </fieldset>
+
+                    <p>
+                      <label for="feedback_body">Your {{ review_form.value.review_type == 'tip' ? 'tip' : 'review' }}</label>
+                      <textarea id="feedback_body" name="review_body" rows="5" data-max-review="{{ review_form.limits.review_body }}" data-max-tip="{{ review_form.limits.tip_body }}">{{ review_form.value.review_body }}</textarea>
+                      <span class="feedback__count" id="feedback_count"></span>
+{% if review_form.error.review_body %}
+                      <span class="feedback__error">{{ review_form.error.review_body.0 }}</span>
+{% endif %}
+                    </p>
+
+                    <p data-feedback-review-only>
+                      <label for="feedback_visited">When did you visit? (optional)</label>
+                      <input type="month" id="feedback_visited" name="review_visited_on" value="{{ review_form.value.review_visited_on }}">
+{% if review_form.error.review_visited_on %}
+                      <span class="feedback__error">{{ review_form.error.review_visited_on.0 }}</span>
+{% endif %}
+                    </p>
+
+                    <p><button type="submit">Send for approval</button> <small>No links, please. <a href="/account/reviews">Your reviews</a></small></p>
+
+                  </form>
+{% endif %}
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <div class="place__reviews" id="reviews">
+
+                  <h2>Reviews</h2>
+{% if not reviews %}
+                  <p>No reviews yet.</p>
+{% endif %}
+{% for review in reviews %}
+                  <article class="place-review">
+                    <p class="place-review__head"><span aria-label="{{ review.review_rating }} out of 5 stars">{% for n in 1..5 %}{% if n <= review.review_rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span> <strong>{{ review.author }}</strong> <small>{{ review.review_created|date('j M Y') }}{% if review.review_visited_on %} &middot; visited {{ review.review_visited_on|date('F Y') }}{% endif %}</small></p>
+{% if review.review_body %}
+                    <p>{{ review.review_body|nl2br }}</p>
+{% endif %}
+                  </article>
+{% endfor %}
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

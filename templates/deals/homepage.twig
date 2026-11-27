@@ -1,0 +1,74 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><span>Deals</span></li>
+                  </ul>
+
+                  <h1>Deals</h1>
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <ul class="deals_grid">
+{% for deal in deals %}
+{% if deal.type == "link" %}
+                  <li>
+
+                    <div class="aria-item">
+
+                      <div class="aria-container">
+
+                        <div><img src="/uploads/deals/{{ deal.icon }}" height="60" width="60" /></div>
+                        <div class="deals_grid-text">
+                          <div class="deals_grid-title">{{ deal.title }}</div>
+                          <div class="deals_grid-details">{{ deal.details }}</div>
+                        </div>
+                        <div class="deals_grid-offer"><a href="{{ deal.link }}" target="_blank" rel="sponsored nofollow noopener">Claim offer</a></div>
+
+                      </div>
+                      <a href="{{ deal.link }}" target="_blank" class="aria-link" rel="sponsored nofollow noopener">"Claim offer"</a>
+
+                    </div>
+
+                  </li>
+{% elseif deal.type == "coupon" %}
+                  <li>
+
+                    <div class="aria-container">
+
+                      <div><img src="/uploads/deals/{{ deal.icon }}" height="60" width="60" /></div>
+                      <div class="deals_grid-text">
+                        <div class="deals_grid-title">{{ deal.title }}</div>
+                        <div class="deals_grid-details">{{ deal.details }}</div>
+                      </div>
+
+                      <div class="deals_grid-coupon">
+                        <span class="deals_grid-code">{{ deal.coupon }}</span>
+                        <button type="button" class="copy-code" data-code="{{ deal.coupon }}">Copy</button>
+                      </div>
+
+                      <div class="deals_grid-offer"><a href="{{ deal.site }}" target="_blank" rel="sponsored nofollow noopener">Go to site</a></div>
+
+                    </div>
+
+                  </li>
+{% endif %}
+{% endfor %}
+                </ul>
+
+              </div>
+
+            </section>
+
+{% endblock %}

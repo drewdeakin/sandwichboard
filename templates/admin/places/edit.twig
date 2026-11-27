@@ -1,0 +1,804 @@
+{% extends "base.twig" %}
+
+{% set scripts = [ { 'src': 'admin/places.js' } ] %}
+
+{% block script %}
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script type="text/javascript">
+
+          document.addEventListener('DOMContentLoaded', () => {
+
+            const CITIES = {{ cities|json_encode(constant('JSON_HEX_TAG'))|raw }};
+            const SUBURBS = {{ suburbs|json_encode(constant('JSON_HEX_TAG'))|raw }};
+
+            const el = id => document.getElementById(id);
+
+            const nameInput = el('place_name');
+            const slugInput = el('place_slug');
+            const citySelect = el('city_id');
+            const suburbSelect = el('suburb_id');
+            const suburbRow = el('suburb-row');
+            const addressInput = el('place_address');
+            const latInput = el('lat');
+            const lngInput = el('long');
+            const statusEl = el('geo-status');
+            const resultsEl = el('geo-results');
+            const urlPreview = el('url-preview');
+            const gmapsLink = el('gmaps-link');
+
+            // Lowercase, strip macrons/accents, collapse punctuation
+            const norm = s => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const slugify = s => norm((s || '').replace(/['\u2019]/g, '')).replace(/ /g, '-');
+
+            const api = async (path, params) => {
+              const res = await fetch(path + '?' + new URLSearchParams(params), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+              return res.json();
+            };
+
+            const setStatus = (text, actionLabel, action) => {
+              statusEl.textContent = text || '';
+              if (actionLabel) {
+                statusEl.appendChild(document.createTextNode(' '));
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = actionLabel;
+                btn.addEventListener('click', action);
+                statusEl.appendChild(btn);
+              }
+            };
+
+            // --- Slug + URL preview -------------------------------------------------
+
+            const updatePreview = () => {
+              const city = CITIES.find(c => String(c.city_id) === String(citySelect.value));
+              const sub = SUBURBS.find(s => String(s.suburb_id) === String(suburbSelect.value));
+              const slug = slugInput.value || slugInput.placeholder || '\u2026';
+              urlPreview.textContent = location.host + '/' + [city ? city.city_slug : '?', sub ? sub.suburb_slug : null, slug].filter(Boolean).join('/');
+            };
+
+            // Blank slug = generated on save; show what it will be
+            const updateSlugPlaceholder = () => {
+              slugInput.placeholder = slugify(nameInput.value) || 'generated-from-name';
+              updatePreview();
+            };
+
+            nameInput.addEventListener('input', updateSlugPlaceholder);
+            slugInput.addEventListener('input', updatePreview);
+
+            // --- City -> suburb -----------------------------------------------------
+            // Suburb row only appears when the chosen city actually has suburbs.
+
+            const syncSuburbs = (selected) => {
+              const list = SUBURBS.filter(s => String(s.city_id) === String(citySelect.value));
+              const keep = selected !== undefined ? selected : suburbSelect.value;
+
+              suburbSelect.innerHTML = '';
+              suburbSelect.appendChild(new Option('\u2014 None \u2014', ''));
+              list.forEach(s => suburbSelect.appendChild(new Option(s.suburb_name, s.suburb_id)));
+
+              suburbSelect.value = list.some(s => String(s.suburb_id) === String(keep)) ? keep : '';
+              suburbRow.style.display = list.length ? '' : 'none';
+              updatePreview();
+            };
+
+            suburbSelect.addEventListener('change', updatePreview);
+
+            // --- Map ----------------------------------------------------------------
+
+            const hasCoords = () => latInput.value.trim() !== '' && lngInput.value.trim() !== '' && !isNaN(parseFloat(latInput.value)) && !isNaN(parseFloat(lngInput.value));
+
+            const updateGmaps = () => {
+              if (hasCoords()) {
+                gmapsLink.href = 'https://www.google.com/maps?q=' + parseFloat(latInput.value) + ',' + parseFloat(lngInput.value);
+                gmapsLink.style.display = '';
+              } else {
+                gmapsLink.style.display = 'none';
+              }
+            };
+
+            const map = L.map('place-map').setView([-41.2, 173.3], 5);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+            let marker = null;
+
+            const setCoords = (lat, lng) => {
+              latInput.value = lat.toFixed(6);
+              lngInput.value = lng.toFixed(6);
+              updateGmaps();
+            };
+
+            const placeMarker = (lat, lng) => {
+              if (!marker) {
+                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                marker.on('dragend', () => {
+                  const p = marker.getLatLng();
+                  setCoords(p.lat, p.lng);
+                  reverseLookup(p.lat, p.lng);
+                });
+              } else {
+                marker.setLatLng([lat, lng]);
+              }
+            };
+
+            const removeMarker = () => {
+              if (marker) { map.removeLayer(marker); marker = null; }
+            };
+
+            const syncFromInputs = () => {
+              updateGmaps();
+              if (hasCoords()) {
+                const lat = parseFloat(latInput.value), lng = parseFloat(lngInput.value);
+                placeMarker(lat, lng);
+                map.setView([lat, lng], Math.max(map.getZoom(), 16));
+              } else {
+                removeMarker();
+              }
+            };
+
+            // Paste "-36.848461, 174.763336" (as copied from Google Maps) into latitude and it splits itself
+            latInput.addEventListener('change', () => {
+              const m = latInput.value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+              if (m) { latInput.value = m[1]; lngInput.value = m[2]; }
+              syncFromInputs();
+            });
+            lngInput.addEventListener('change', syncFromInputs);
+
+            map.on('click', e => {
+              placeMarker(e.latlng.lat, e.latlng.lng);
+              setCoords(e.latlng.lat, e.latlng.lng);
+              reverseLookup(e.latlng.lat, e.latlng.lng);
+            });
+
+            el('geo-clear').addEventListener('click', () => {
+              latInput.value = '';
+              lngInput.value = '';
+              removeMarker();
+              updateGmaps();
+              setStatus('Coordinates cleared.');
+            });
+
+            // No coordinates yet: open the map on the selected city
+            const centerOnCity = async () => {
+              if (hasCoords()) return;
+              const city = CITIES.find(c => String(c.city_id) === String(citySelect.value));
+              if (!city) return;
+              try {
+                const data = await api('/api/admin/places/geocode', { q: city.city_name + ', New Zealand' });
+                if (data.success && data.results.length) map.setView([data.results[0].lat, data.results[0].lon], 12);
+              } catch (e) { /* the map just stays where it is */ }
+            };
+
+            // --- Address lookup -----------------------------------------------------
+
+            // Returns a note if the suburb OSM reports isn't one of ours
+            const matchSuburb = (name) => {
+              if (!name) return '';
+              const list = SUBURBS.filter(s => String(s.city_id) === String(citySelect.value));
+              if (!list.length) return '';
+              const hit = list.find(s => norm(s.suburb_name) === norm(name));
+              if (hit) {
+                suburbSelect.value = hit.suburb_id;
+                updatePreview();
+                return '';
+              }
+              return ' Suburb "' + name + '" isn\u2019t in this city\u2019s list, so pick one manually.';
+            };
+
+            const applyAddress = (r) => {
+              addressInput.value = r.address;
+              return matchSuburb(r.suburb);
+            };
+
+            const applyResult = (r) => {
+              const note = matchSuburb(r.suburb);
+              if (addressInput.value.trim() === '' && r.address) addressInput.value = r.address;
+              setCoords(r.lat, r.lon);
+              placeMarker(r.lat, r.lon);
+              map.setView([r.lat, r.lon], 17);
+              resultsEl.innerHTML = '';
+              setStatus('Address and coordinates filled in. Drag the pin to fine-tune.' + note);
+            };
+
+            const reverseLookup = async (lat, lng) => {
+              setStatus('Looking up the address for this pin\u2026');
+              try {
+                const data = await api('/api/admin/places/reverse', { lat: lat, lon: lng });
+                if (!data.success) { setStatus('Coordinates set. ' + (data.error || 'No address found.')); return; }
+                const r = data.result;
+                if (addressInput.value.trim() === '') {
+                  const note = applyAddress(r);
+                  setStatus('Coordinates set and address filled from the pin.' + note);
+                } else if (norm(addressInput.value) !== norm(r.address)) {
+                  setStatus('Coordinates set. The pin is at \u201c' + r.label + '\u201d.', 'Use this street', () => {
+                    const note = applyAddress(r);
+                    setStatus('Address updated.' + note);
+                  });
+                } else {
+                  setStatus('Coordinates set.');
+                }
+              } catch (e) {
+                setStatus('Coordinates set (address lookup failed).');
+              }
+            };
+
+            el('geo-find').addEventListener('click', async () => {
+              const street = addressInput.value.trim().replace(/\s+/g, ' ');
+              const subOpt = suburbSelect.options[suburbSelect.selectedIndex];
+              const q = [street || nameInput.value.trim(), subOpt && subOpt.value ? subOpt.text : ''].filter(Boolean).join(', ');
+              if (!street && !nameInput.value.trim()) { setStatus('Enter a street address or a name first.'); return; }
+
+              setStatus('Searching for \u201c' + q + '\u201d\u2026');
+              resultsEl.innerHTML = '';
+
+              try {
+                const data = await api('/api/admin/places/geocode', { q: q, city_id: citySelect.value });
+                if (!data.success) { setStatus(data.error || 'Lookup failed.'); return; }
+                if (!data.results.length) { setStatus('No matches. Try just the street name, or click the map to drop a pin.'); return; }
+
+                setStatus('Pick the right match:');
+                data.results.forEach(r => {
+                  const li = document.createElement('li');
+                  const a = document.createElement('a');
+                  a.href = '#';
+                  a.textContent = r.label;
+                  a.addEventListener('click', ev => { ev.preventDefault(); applyResult(r); });
+                  li.appendChild(a);
+                  resultsEl.appendChild(li);
+                });
+              } catch (e) {
+                setStatus('Lookup failed. Check your connection and try again.');
+              }
+            });
+
+            // --- Init ---------------------------------------------------------------
+
+            citySelect.addEventListener('change', () => { syncSuburbs(); centerOnCity(); });
+
+            syncSuburbs(suburbSelect.dataset.selected);
+            updateSlugPlaceholder();
+            updateGmaps();
+
+            if (hasCoords()) {
+              const lat = parseFloat(latInput.value), lng = parseFloat(lngInput.value);
+              placeMarker(lat, lng);
+              map.setView([lat, lng], 17);
+            } else {
+              centerOnCity();
+            }
+
+          });
+
+        </script>
+{% endblock %}
+
+{% block main %}
+
+            <style>
+              .hrs-set { border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 6px; padding: 0.5rem 1rem 0.75rem; margin: 0 0 0.75rem; }
+              .hrs-set legend { padding: 0 0.5rem; font-weight: 500; }
+              .hrs-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+              .hrs-day { display: grid; grid-template-columns: 7rem 1fr; gap: 0.5rem; align-items: start; padding: 0.4rem 0; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+              .hrs-slot { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+              .hrs-ranges { display: flex; flex-direction: column; gap: 0.35rem; }
+              .hrs-range { display: flex; gap: 0.5rem; align-items: center; }
+              .hrs-time { width: 8.5rem; }
+              .hrs-sub { margin: 1rem 0 0.5rem; font-weight: 500; }
+              .hrs-exception { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; padding: 0.4rem 0; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+              .gal-drop { border: 2px dashed rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 1rem; text-align: center; margin-bottom: 1rem; }
+              .gal-drop.is-over { background: rgba(0, 0, 0, 0.05); }
+              .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; list-style: none; margin: 0; padding: 0; }
+              .gal-card { border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 8px; padding: 0.5rem; background: #fff; position: relative; }
+              .gal-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; cursor: grab; }
+              .gal-card.is-dragging { opacity: 0.4; }
+              .gal-card.is-over { outline: 2px dashed #777; }
+              .gal-card.is-offsite img { opacity: 0.45; }
+              .gal-card input[type=text], .gal-card select { width: 100%; margin-top: 0.35rem; }
+              .gal-badge { position: absolute; top: 0.9rem; left: 0.9rem; background: #1f1f1f; color: #fff; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8em; }
+              .gal-meta { font-size: 0.8em; opacity: 0.7; margin: 0.35rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .gal-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; }
+              .gal-note { font-size: 0.85em; min-height: 1.2em; margin: 0.25rem 0 0; }
+              .gal-note.is-error, .gal-error { color: #b00020; }
+              .cui-list { max-height: 16rem; overflow: auto; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 6px; margin-top: 0.5rem; }
+              .cui-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0.75rem; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+              .cui-row:first-child { border-top: 0; }
+              .cui-row.is-hidden { display: none; }
+              .cui-row.is-disabled { opacity: 0.5; }
+              .cui-main { opacity: 0.4; }
+              .cui-row.is-checked .cui-main { opacity: 1; }
+              .lnk-row { display: grid; grid-template-columns: 11rem 1fr 12rem auto; gap: 0.5rem; margin-bottom: 0.5rem; }
+              @media (max-width: 700px) { .lnk-row { grid-template-columns: 1fr; } }
+              @media (max-width: 700px) { .hrs-day { grid-template-columns: 1fr; } }
+            </style>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><a href="/admin/places/">Places</a></li>
+{% if item %}
+                    <li><span>Edit '{{ item.place_name }}'</span></li>
+{% else %}
+                    <li><span>Add</span></li>
+{% endif %}
+                  </ul>
+
+{% if item %}
+                  <h1>Edit '{{ item.place_name }}'</h1>
+{% if public_path %}
+                  <p><a href="{{ public_path }}" target="_blank" rel="noopener">View on site &rarr;</a></p>
+{% endif %}
+{% else %}
+                  <h1>Add Place</h1>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+{% if toast.heading %}
+                    <p><strong>{{ toast.heading }}</strong></p>
+{% endif %}
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if form.error.form %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-400v-360h80v360h-80Zm0 200v-80h80v80h-80Z"/></svg>
+                  <div class="toast-content">
+                    <p>{{ form.error.form.0 }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+{% if item %}
+                <form action="/admin/places/{{ item.place_id }}/edit" method="post">
+{% else %}
+                <form action="/admin/places/add" method="post">
+{% endif %}
+
+                  <div class="form-grid{% if form.error.place_listing %} has-error{% endif %}">
+                    <label class="form-label" for="place_listing">Listing</label>
+                    <div>
+                      <select class="form-select" name="place_listing" id="place_listing">
+{% for value, label in options.listing %}
+                        <option value="{{ value }}"{% if form.value.place_listing == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+                      <p class="form-input-hint" style="display: block;">Only Published places appear on the public site.</p>
+{% if form.error.place_listing %}
+                      <p class="form-input-hint">{{ form.error.place_listing.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_trading %} has-error{% endif %}">
+                    <label class="form-label" for="place_trading">Trading</label>
+                    <div>
+                      <select class="form-select" name="place_trading" id="place_trading">
+{% for value, label in options.trading %}
+                        <option value="{{ value }}"{% if form.value.place_trading == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.place_trading %}
+                      <p class="form-input-hint">{{ form.error.place_trading.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_opens_on %} has-error{% endif %}" data-depends-field="place_trading" data-depends-values="coming_soon" style="display: none;">
+                    <label class="form-label" for="place_opens_on">Opens on</label>
+                    <div>
+                      <input class="form-input" type="date" name="place_opens_on" id="place_opens_on" value="{{ form.value.place_opens_on }}">
+                      <p class="form-input-hint" style="display: block;">Leave blank if the date isn't known yet.</p>
+{% if form.error.place_opens_on %}
+                      <p class="form-input-hint">{{ form.error.place_opens_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_closed_on %} has-error{% endif %}" data-depends-field="place_trading" data-depends-values="temporarily_closed,permanently_closed,moved" style="display: none;">
+                    <label class="form-label" for="place_closed_on">Closed on</label>
+                    <div>
+                      <input class="form-input" type="date" name="place_closed_on" id="place_closed_on" value="{{ form.value.place_closed_on }}">
+{% if form.error.place_closed_on %}
+                      <p class="form-input-hint">{{ form.error.place_closed_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_reopens_on %} has-error{% endif %}" data-depends-field="place_trading" data-depends-values="temporarily_closed" style="display: none;">
+                    <label class="form-label" for="place_reopens_on">Reopens on</label>
+                    <div>
+                      <input class="form-input" type="date" name="place_reopens_on" id="place_reopens_on" value="{{ form.value.place_reopens_on }}">
+                      <p class="form-input-hint" style="display: block;">Leave blank if the date isn't known.</p>
+{% if form.error.place_reopens_on %}
+                      <p class="form-input-hint">{{ form.error.place_reopens_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_moved_to %} has-error{% endif %}" data-depends-field="place_trading" data-depends-values="moved" style="display: none;">
+                    <label class="form-label" for="moved_to_text">Moved to</label>
+                    <div>
+                      <input type="hidden" name="place_moved_to" id="place_moved_to" value="{{ form.value.place_moved_to }}">
+                      <input class="form-input" type="text" id="moved_to_text" list="moved_to_options" autocomplete="off" placeholder="Search for the new place" value="{{ moved_to_label }}"{% if item %} data-exclude="{{ item.place_id }}"{% endif %}>
+                      <datalist id="moved_to_options"></datalist>
+                      <p class="form-input-hint" style="display: block;">Optional. Adds a link to the new place on this page, so add the new place first.</p>
+{% if form.error.place_moved_to %}
+                      <p class="form-input-hint">{{ form.error.place_moved_to.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_trading_note %} has-error{% endif %}">
+                    <label class="form-label" for="place_trading_note">Public note</label>
+                    <div>
+                      <input class="form-input" type="text" name="place_trading_note" id="place_trading_note" placeholder="Closed for renovations until mid-December" value="{{ form.value.place_trading_note }}">
+                      <p class="form-input-hint" style="display: block;">Optional. Shown on the place's page.</p>
+{% if form.error.place_trading_note %}
+                      <p class="form-input-hint">{{ form.error.place_trading_note.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_verified_on %} has-error{% endif %}">
+                    <label class="form-label" for="place_verified_on">Last verified</label>
+                    <div>
+                      <input class="form-input" type="date" name="place_verified_on" id="place_verified_on" value="{{ form.value.place_verified_on }}">
+                      <button type="button" data-fill-today="place_verified_on">Today</button>
+                      <p class="form-input-hint" style="display: block;">When someone last checked that this place is still trading as listed.</p>
+{% if form.error.place_verified_on %}
+                      <p class="form-input-hint">{{ form.error.place_verified_on.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_name %} has-error{% endif %}">
+                    <label class="form-label" for="place_name">Name</label>
+                    <div>
+                      <input class="form-input" type="text" name="place_name" id="place_name" placeholder="Name" value="{{ form.value.place_name }}">
+{% if form.error.place_name %}
+                      <p class="form-input-hint">{{ form.error.place_name.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_slug %} has-error{% endif %}">
+                    <label class="form-label" for="place_slug">Slug</label>
+                    <div>
+                      <input class="form-input" type="text" name="place_slug" id="place_slug" value="{{ form.value.place_slug }}">
+                      <p class="form-input-hint" style="display: block;">Leave blank to generate from the name. Page URL: <strong id="url-preview"></strong>{% if item %}<br>Changing the slug, city or suburb changes this place's URL.{% endif %}</p>
+{% if form.error.place_slug %}
+                      <p class="form-input-hint">{{ form.error.place_slug.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-grid_divider{% if form.error.city_id %} has-error{% endif %}">
+                    <label class="form-label" for="city_id">City</label>
+                    <div>
+                      <select class="form-select" name="city_id" id="city_id">
+{% for city in cities %}
+                        <option value="{{ city.city_id }}"{% if form.value.city_id == city.city_id %} selected{% endif %}>{{ city.city_name }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.city_id %}
+                      <p class="form-input-hint">{{ form.error.city_id.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.suburb_id %} has-error{% endif %}" id="suburb-row">
+                    <label class="form-label" for="suburb_id">Suburb</label>
+                    <div>
+                      <select class="form-select" name="suburb_id" id="suburb_id" data-selected="{{ form.value.suburb_id }}">
+                        <option value="">&mdash; None &mdash;</option>
+                      </select>
+{% if form.error.suburb_id %}
+                      <p class="form-input-hint">{{ form.error.suburb_id.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+{% if buildings %}
+
+                  <div class="form-grid{% if form.error.building_id %} has-error{% endif %}">
+                    <label class="form-label" for="building_id">Building</label>
+                    <div>
+                      <select class="form-select" name="building_id" id="building_id">
+                        <option value="">&mdash; None &mdash;</option>
+{% for building in buildings %}
+                        <option value="{{ building.building_id }}"{% if form.value.building_id == building.building_id %} selected{% endif %}>{{ building.building_name }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.building_id %}
+                      <p class="form-input-hint">{{ form.error.building_id.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+{% endif %}
+
+                  <div class="form-grid form-grid_divider{% if form.error.place_address %} has-error{% endif %}">
+                    <label class="form-label" for="place_address">Street address</label>
+                    <div>
+                      <input class="form-input" type="text" name="place_address" id="place_address" placeholder="60 Mary Street" value="{{ form.value.place_address }}">
+                      <p class="form-input-hint" style="display: block;">Street only. The suburb and city come from the fields above.</p>
+{% if form.error.place_address %}
+                      <p class="form-input-hint">{{ form.error.place_address.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.lat or form.error.long %} has-error{% endif %}">
+                    <label class="form-label">Location</label>
+                    <div>
+
+                      <p style="margin: 0 0 0.5rem;">
+                        <button type="button" id="geo-find">Find location</button>
+                        <span style="font-size: 0.9em;">Searches the street address, suburb and city above (or the place name if the street is empty) and drops a pin.</span>
+                      </p>
+                      <p id="geo-status" style="margin: 0.5rem 0; font-size: 0.9em;"></p>
+                      <ul id="geo-results" style="list-style: none; padding: 0; margin: 0.5rem 0;"></ul>
+
+                      <div id="place-map" style="height: 340px; border-radius: 6px; margin-bottom: 0.75rem;"></div>
+
+                      <div class="form-col">
+
+                        <div class="{% if form.error.lat %}has-error{% endif %}">
+                          <label class="form-label" for="lat">Latitude</label>
+                          <input class="form-input" type="text" inputmode="decimal" name="lat" id="lat" placeholder="-36.848461" value="{{ form.value.lat }}">
+                        </div>
+
+                        <div class="{% if form.error.long %}has-error{% endif %}">
+                          <label class="form-label" for="long">Longitude</label>
+                          <input class="form-input" type="text" inputmode="decimal" name="long" id="long" placeholder="174.763336" value="{{ form.value.long }}">
+                        </div>
+
+                      </div>
+
+                      <p class="form-input-hint" style="display: block;">Click the map or drag the pin to set the location. You can also paste &ldquo;lat, long&rdquo; copied from Google Maps into Latitude.</p>
+                      <p style="margin: 0.25rem 0;">
+                        <button type="button" id="geo-clear">Clear coordinates</button>
+                        <a id="gmaps-link" href="#" target="_blank" rel="noopener" style="display: none;">Check in Google Maps &rarr;</a>
+                      </p>
+{% if form.error.lat %}
+                      <p class="form-input-hint">{{ form.error.lat.0 }}</p>
+{% endif %}
+{% if form.error.long %}
+                      <p class="form-input-hint">{{ form.error.long.0 }}</p>
+{% endif %}
+
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-grid_divider{% if form.error.place_phone %} has-error{% endif %}">
+                    <label class="form-label" for="place_phone">Phone</label>
+                    <div>
+                      <input class="form-input" type="tel" name="place_phone" id="place_phone" placeholder="09 123 4567" value="{{ form.value.place_phone }}">
+{% if form.error.place_phone %}
+                      <p class="form-input-hint">{{ form.error.place_phone.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_price %} has-error{% endif %}">
+                    <label class="form-label" for="place_price">Price</label>
+                    <div>
+                      <select class="form-select" name="place_price" id="place_price">
+                        <option value="">&mdash; Not set &mdash;</option>
+{% for value, label in prices %}
+                        <option value="{{ value }}"{% if form.value.place_price == value %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+{% if form.error.place_price %}
+                      <p class="form-input-hint">{{ form.error.place_price.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.cuisine_ids %} has-error{% endif %}">
+                    <label class="form-label">Cuisines</label>
+                    <div id="cuisine-picker" data-max="{{ cuisine_max }}">
+{% if cuisines %}
+                      <input class="form-input" type="search" id="cuisine-filter" placeholder="Filter cuisines" autocomplete="off">
+                      <div class="cui-list">
+{% for c in cuisines %}
+                        <div class="cui-row" data-name="{{ c.name|lower }}">
+                          <label><input type="checkbox" name="cuisine_ids[]" value="{{ c.id }}"{% if c.id in cuisine_selected %} checked{% endif %}> {{ c.name }}</label>
+                          <label class="cui-main"><input type="radio" name="cuisine_primary" value="{{ c.id }}"{% if c.id == cuisine_primary %} checked{% endif %}> main</label>
+                        </div>
+{% endfor %}
+                      </div>
+                      <p class="form-input-hint" style="display: block;">Choose up to {{ cuisine_max }}. The &ldquo;main&rdquo; cuisine is the one shown on listings.</p>
+{% else %}
+                      <p class="form-input-hint" style="display: block;">No cuisines yet. Add some as categories with the type &lsquo;cuisine&rsquo; first.</p>
+{% endif %}
+{% if form.error.cuisine_ids %}
+                      <p class="form-input-hint">{{ form.error.cuisine_ids.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_links %} has-error{% endif %}">
+                    <label class="form-label">Links</label>
+                    <div>
+                      <input type="hidden" name="place_links" id="place_links" value="{{ form.value.place_links }}">
+                      <div id="links-editor" data-types="{{ link_types|json_encode|e('html_attr') }}"></div>
+                      <p class="form-input-hint" style="display: block;">Website, menu, ordering, delivery, booking and social pages. The platform (Uber Eats, Instagram and so on) is worked out from the address.</p>
+{% for message in form.error.place_links %}
+                      <p class="form-input-hint">{{ message }}</p>
+{% endfor %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-grid_divider{% if form.error.place_hours %} has-error{% endif %}">
+                    <label class="form-label">Hours</label>
+                    <div>
+                      <input type="hidden" name="place_hours" id="place_hours" value="{{ form.value.place_hours }}">
+                      <div id="hours-editor" data-types="{{ hour_types|json_encode|e('html_attr') }}"></div>
+                      <p class="form-input-hint" style="display: block;">Leave everything unticked if the hours aren't known. For open all day, use 12:00 am to 12:00 am. A closing time earlier than the opening time means it closes after midnight.</p>
+{% for message in form.error.place_hours %}
+                      <p class="form-input-hint">{{ message }}</p>
+{% endfor %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid{% if form.error.place_hours_note %} has-error{% endif %}">
+                    <label class="form-label" for="place_hours_note">Hours note</label>
+                    <div>
+                      <input class="form-input" type="text" name="place_hours_note" id="place_hours_note" placeholder="Closed public holidays" value="{{ form.value.place_hours_note }}">
+{% if form.error.place_hours_note %}
+                      <p class="form-input-hint">{{ form.error.place_hours_note.0 }}</p>
+{% endif %}
+                    </div>
+                  </div>
+
+                  <div class="form-grid form-buttons">
+
+                    <div></div>
+
+                    <div>
+
+                      <button type="submit">Save</button>
+{% if not item %}
+                      <button type="submit" name="after" value="add">Save &amp; add another</button>
+{% endif %}
+
+                    </div>
+
+                  </div>
+
+                </form>
+
+              </div>
+{% if item %}
+
+              <div class="row">
+
+                <div id="menus-panel">
+
+                  <h2>Menus</h2>
+{% if menus %}
+                  <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                    <thead>
+                      <tr><th>Menu</th><th>Status</th><th>Sections</th><th>Items</th><th>Updated</th><th></th></tr>
+                    </thead>
+                    <tbody>
+{% for menu in menus %}
+                      <tr>
+                        <td><a href="/admin/places/{{ item.place_id }}/menus/{{ menu.id }}">{{ menu.name }}</a></td>
+                        <td>{{ menu_statuses[menu.status] ?? menu.status }}</td>
+                        <td>{{ menu.sections }}</td>
+                        <td>{{ menu.items }}</td>
+                        <td>{% if menu.updated %}{{ menu.updated|date('j M Y') }}{% endif %}</td>
+                        <td><a href="/admin/places/{{ item.place_id }}/menus/{{ menu.id }}">Edit</a></td>
+                      </tr>
+{% endfor %}
+                    </tbody>
+                  </table>
+{% else %}
+                  <p class="form-input-hint" style="display: block;">No menus yet.</p>
+{% endif %}
+                  <p><a href="/admin/places/{{ item.place_id }}/menus/add">+ Add menu</a></p>
+
+                </div>
+
+              </div>
+{% endif %}
+
+{% if item and review_summary %}
+
+              <div class="row">
+
+                <div id="reviews-panel">
+
+                  <h2>Reviews</h2>
+                  <p>
+{% if review_summary.rating is not null %}
+                    Star rating <strong>{{ review_summary.rating }}</strong> from {{ review_summary.rating_count }} review{{ review_summary.rating_count == 1 ? '' : 's' }} (recalculated nightly and whenever a review changes).
+{% else %}
+                    No star rating shown yet: it appears once the place has 3 published star reviews.
+{% endif %}
+                    {{ review_summary.published }} published, {{ review_summary.pending }} pending, {{ review_summary.hidden }} hidden.
+                  </p>
+                  <p>
+{% if review_summary.total > 0 %}
+                    <a href="/admin/reviews/?place={{ item.place_id }}">Manage reviews</a> &middot;
+{% endif %}
+                    <a href="/admin/reviews/add?place={{ item.place_id }}">+ Add review or tip</a>
+                  </p>
+
+                </div>
+
+              </div>
+{% endif %}
+
+{% if item %}
+
+              <div class="row">
+
+                <div id="gallery" data-place="{{ item.place_id }}" data-max="{{ image_limits.max_images }}" data-max-mb="{{ image_limits.max_mb }}" data-images="{{ images|json_encode|e('html_attr') }}" data-kinds="{{ image_kinds|json_encode|e('html_attr') }}" data-statuses="{{ image_statuses|json_encode|e('html_attr') }}">
+
+                  <h2>Photos</h2>
+
+                  <p class="form-input-hint" style="display: block;">Up to {{ image_limits.max_images }} photos, JPG, PNG or WebP, {{ image_limits.max_mb }}MB each. They're resized, and location data is removed. Changes here save straight away. Drag a photo (or use the arrows) to reorder. With no cover chosen, the first published photo is the cover.</p>
+
+                  <div class="gal-drop" id="gal-drop">
+                    <label><input type="file" id="gal-file" accept="image/jpeg,image/png,image/webp" multiple> </label>
+                    <span>or drop photos here</span>
+                  </div>
+
+                  <p class="gal-note" id="gal-status" role="status" aria-live="polite"></p>
+
+                  <ul class="gal-grid" id="gal-grid"></ul>
+
+                  <p class="form-input-hint" id="gal-empty" style="display: block;">No photos yet.</p>
+
+                </div>
+
+              </div>
+{% else %}
+
+              <div class="row">
+
+                <p class="form-input-hint" style="display: block;">Save the place first, then you can add photos.</p>
+
+              </div>
+{% endif %}
+{% if item %}
+
+              <div class="row">
+
+                <form action="/admin/places/{{ item.place_id }}/delete" method="post" onsubmit="return confirm('Delete this place? This can\'t be undone.');">
+{% if menu_count > 0 %}
+                  <p>This place has {{ menu_count }} menu{{ menu_count == 1 ? '' : 's' }}, so it can't be deleted. Set the listing to Hidden to take it off the site.</p>
+                  <button type="submit" disabled>Delete place</button>
+{% else %}
+                  <button type="submit">Delete place</button>
+{% endif %}
+                </form>
+
+              </div>
+{% endif %}
+
+            </section>
+
+{% endblock %}

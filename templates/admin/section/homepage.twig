@@ -1,0 +1,117 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>{{ section.label }}</span></li>
+                  </ul>
+
+                  <div class="title-text__header">
+
+                    <h1>{{ section.label }}</h1>
+
+                    <div class="title-text__gap"></div>
+
+                    <ul class="title-text__actions">
+                      <li><a href="/admin/{{ section.slug }}/add">Add {{ section.label }}</a></li>
+                    </ul>
+
+                  </div>
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <div class="table-search">
+
+{% if section.search %}
+                  <form method="get" action="/admin/{{ section.slug }}/">
+                    <div class="table-search__clear">
+                      <input class="form-input" type="text" name="q" value="{{ sort_state.q }}" placeholder="Search {{ section.label|lower }}s">
+{% if sort_state.q %}
+                      <a href="/admin/{{ section.slug }}/">Clear</a>
+{% endif %}
+                    </div>
+                    <button type="submit">Search</button>
+                  </form>
+{% else %}
+                  <div>
+{% endif %}
+{% if pagination.total_pages > 1 %}
+                  <div class="pagination">
+{% if pagination.page > 1 %}
+                    <a href="?q={{ sort_state.q|url_encode }}&sort={{ sort_state.sort }}&dir={{ sort_state.dir }}&page={{ pagination.page - 1 }}">Previous</a>
+{% endif %}
+                    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} total)</span>
+{% if pagination.page < pagination.total_pages %}
+                    <a href="?q={{ sort_state.q|url_encode }}&sort={{ sort_state.sort }}&dir={{ sort_state.dir }}&page={{ pagination.page + 1 }}">Next</a>
+{% endif %}
+                  </div>
+{% endif %}
+
+                </div>
+
+              </div>
+              <div class="row">
+
+                <div class="table">
+
+                  <table cellpadding="0" cellspacing="0">
+                    <thead>
+                      <tr>
+{% for column in section.list_columns %}
+{% if column.sortable %}
+                        <th>
+                          <a href="?q={{ sort_state.q|url_encode }}&sort={{ column.key }}&dir={% if sort_state.sort == column.key and sort_state.dir == 'asc' %}desc{% else %}asc{% endif %}">
+                            {{ column.label }}{% if sort_state.sort == column.key %} ({{ sort_state.dir }}){% endif %}
+                          </a>
+                        </th>
+{% else %}
+                        <th>{{ column.label }}</th>
+{% endif %}
+{% endfor %}
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+{% for row in data %}
+                      <tr>
+{% for column in section.list_columns %}
+{% if column.format == 'date' %}
+                        <td>{{ attribute( row, column.key )|date( "d M Y, g:ia" ) }}</td>
+{% else %}
+                        <td>{{ attribute( row, column.key ) }}</td>
+{% endif %}
+{% endfor %}
+                        <td><a href="/admin/{{ section.slug }}/{{ attribute( row, section.primary_key ) }}/edit">Edit</a></td>
+                      </tr>
+{% else %}
+                      <tr>
+                        <td colspan="{{ section.list_columns|length + 1 }}">
+{% if sort_state.q %}
+                          No {{ section.label|lower }}s match "{{ sort_state.q }}".
+{% else %}
+                          No {{ section.label|lower }}s yet.
+{% endif %}
+                        </td>
+                      </tr>
+{% endfor %}
+                    </tbody>
+                  </table>
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

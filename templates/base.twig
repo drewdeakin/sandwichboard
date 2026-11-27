@@ -1,0 +1,88 @@
+<!doctype html>
+  <html lang="en-NZ">
+    <head>
+
+      <meta charset="utf-8">
+
+      <title></title>
+
+      <link rel="stylesheet" href="/asset/css/style.css">
+
+      <meta name="description" content="">
+      <meta name="viewport" content="width=device-width">
+
+    </head>
+
+    <body>
+
+      <div id="menu">
+
+      </div>
+      <div id="panel">
+
+        <div id="wrap">
+
+          <header>
+
+            <div class="row">
+
+              <div class="flex">
+
+                <button class="toggle-button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+
+                <a href="/">sandwichboard.co.nz</a>
+
+                <nav class="nav-main">
+                  <a href="/">Home</a>
+                </nav>
+
+              </div>
+
+            </div>
+            <div class="row">
+
+              <form action="/search/" method="get">
+
+                <input class="form-input" type="search" name="q" id="q" placeholder="Restaurant name..." value="">
+
+              </form>
+
+            </div>
+
+          </header>
+          <main>
+{% block main %}{% endblock %}
+          </main>
+          <footer>
+
+            <section>
+
+              <div class="row">
+
+                <ul class="footer_copyright">
+                  <li>&copy; {{ now|date( 'Y' ) }} {{ site.name }}. All rights reserved.</li>
+                  <li><a href="/help/terms-and-conditions/">Terms & Conditions</a></li>
+                  <li><a href="/help/privacy-policy/">Privacy Policy</a></li>
+                  <li><a href="/help/cookie-policy/">Cookie Policy</a></li>
+                  <li><a href="/sitemap/">HTML Sitemap</a></li>
+                  <li>This site is protected by reCAPTCHA.</li>
+                </ul>
+
+              </div>
+
+            </section>
+
+          </footer>
+
+        </div>
+
+      </div>
+
+      <script src="/asset/js/site.js"></script>
+{% for item in scripts %}
+      <script src="/asset/js/{{ item.src }}"></script>
+{% endfor %}
+{% block script %}{% endblock %}
+
+    </body>
+  </html>
