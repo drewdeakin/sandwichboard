@@ -29,8 +29,6 @@
 
                   <h1>Reviews</h1>
 
-                  <p><a href="/admin/reviews/add{% if filters.place %}?place={{ filters.place }}{% endif %}">+ Add review or tip</a></p>
-
                 </div>
 
               </div>
@@ -101,7 +99,7 @@
 {% for r in data %}
                     <tr>
                       <td><a href="?place={{ r.place_id }}">{{ r.place_name }}</a></td>
-                      <td>{{ r.review_name }}</td>
+                      <td>{{ r.user_deleted or not r.review_author ? 'Former member' : r.review_author }}</td>
                       <td>{{ types[r.review_type] ?? r.review_type }}</td>
                       <td>{% if r.review_rating %}<span class="rev-stars" title="{{ r.review_rating }} of 5">{% for i in 1..r.review_rating %}&#9733;{% endfor %}</span>{% endif %}</td>
                       <td>{{ r.excerpt }}</td>
