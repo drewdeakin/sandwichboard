@@ -755,14 +755,23 @@
 
         account_log( $current['id'], "account_deleted" );
 
-  			$database->update( 'user', [
+  			$deleted = [
   				'user_email' => null,
   				'user_password' => password_hash( bin2hex( random_bytes( 32 ) ), PASSWORD_DEFAULT ),
   				'user_key' => generate_key( ),
   				'user_reset_key' => null,
   				'user_reset_expires' => null,
   				'user_deleted' => time( ),
-  			], [
+  			];
+
+  			// A module can clear its own columns too (e.g. Sandwichboard's username)
+  			if( function_exists( 'account_delete_fields' ) ):
+
+  				$deleted = array_merge( $deleted, account_delete_fields( ) );
+
+  			endif;
+
+  			$database->update( 'user', $deleted, [
   				'user_id' => $current['id'],
   			]);
 

@@ -14,13 +14,13 @@
                     <li><a href="/">Home</a></li>
                     <li><a href="/admin/">Manage</a></li>
                     <li><a href="/admin/reviews/">Reviews</a></li>
-                    <li><span>{{ review ? 'Edit' : 'Add' }}</span></li>
+                    <li><span>Edit</span></li>
                   </ul>
 
-                  <h1>{{ review ? 'Edit review' : 'Add review or tip' }}</h1>
+                  <h1>Edit review</h1>
 {% if review and review.user_id %}
 
-                  <p>Submitted by account #{{ review.user_id }}. The site shows that account's current username; the name below is only a record of what was used when it was posted.</p>
+                  <p>Submitted by account #{{ review.user_id }}.</p>
 {% endif %}
 
                 </div>
@@ -51,7 +51,7 @@
 {% endif %}
               <div class="row">
 
-                <form action="{{ review ? '/admin/reviews/' ~ review.review_id ~ '/edit' : '/admin/reviews/add' }}" method="post" id="review-form">
+                <form action="/admin/reviews/{{ review.review_id }}/edit" method="post" id="review-form">
 
                   <div class="form-grid{% if form.error.place_id %} has-error{% endif %}">
                     <label class="form-label" for="review_place_text">Place</label>
@@ -80,13 +80,11 @@
                     </div>
                   </div>
 
-                  <div class="form-grid{% if form.error.review_name %} has-error{% endif %}">
-                    <label class="form-label" for="review_name">Shown as</label>
+                  <div class="form-grid">
+                    <span class="form-label">Posted by</span>
                     <div>
-                      <input class="form-input" type="text" name="review_name" id="review_name" maxlength="{{ review_limits.name }}" placeholder="Sam T." value="{{ form.value.review_name }}">
-{% if form.error.review_name %}
-                      <p class="form-input-hint">{{ form.error.review_name.0 }}</p>
-{% endif %}
+                      <p>{{ author }}</p>
+                      <p class="form-input-hint" style="display: block;">Reviews and tips can only be posted by members. The name shown on the site is always the member's current username, so it can't be edited here.</p>
                     </div>
                   </div>
 

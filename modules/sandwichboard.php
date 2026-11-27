@@ -1535,7 +1535,7 @@
 
   function review_limits( ) {
 
-    return [ 'name' => 100, 'review_body' => 2000, 'tip_body' => 300, 'per_page' => 25 ];
+    return [ 'review_body' => 2000, 'tip_body' => 300, 'per_page' => 25 ];
 
   }
 
@@ -1570,14 +1570,6 @@
     endif;
 
     $clean['review_type'] = $type;
-
-    $name = trim( (string) ( $post['review_name'] ?? '' ) );
-
-    if( $name === '' ): $errors['review_name'][] = 'Enter the name to show with this.';
-    elseif( mb_strlen( $name ) > $limits['name'] ): $errors['review_name'][] = 'Keep the name to ' . $limits['name'] . ' characters or fewer.';
-    endif;
-
-    $clean['review_name'] = $name;
 
     $body = trim( str_replace( "\r\n", "\n", (string) ( $post['review_body'] ?? '' ) ) );
 
@@ -1691,13 +1683,12 @@
   }
 
   // Published reviews and tips for the public page, newest first.
-  // `author` is the account's current username; "Former member" if the account was deleted;
-  // the typed name for reviews entered by an admin.
+  // `author` is the account's current username, or "Former member" if the account was deleted.
   function place_reviews_public( int $place_id ) {
 
     global $database;
 
-    $columns = [ 'place_review.review_id', 'place_review.review_type', 'place_review.review_name', 'place_review.review_rating', 'place_review.review_body', 'place_review.review_visited_on', 'place_review.review_created', 'place_review.user_id' ];
+    $columns = [ 'place_review.review_id', 'place_review.review_type', 'place_review.review_rating', 'place_review.review_body', 'place_review.review_visited_on', 'place_review.review_created', 'place_review.user_id' ];
     $where = [ 'place_review.place_id' => $place_id, 'place_review.review_status' => 'published', 'ORDER' => [ 'place_review.review_created' => 'DESC', 'place_review.review_id' => 'DESC' ], 'LIMIT' => 200 ];
 
     try {
@@ -1723,10 +1714,7 @@
 
     foreach( $rows as $r ):
 
-      if( !empty( $r['user_id'] ) && !empty( $r['user_deleted'] ) ): $r['author'] = 'Former member';
-      elseif( !empty( $r['user_id'] ) && !empty( $r['user_username'] ) ): $r['author'] = $r['user_username'];
-      else: $r['author'] = $r['review_name'];
-      endif;
+      $r['author'] = ( empty( $r['user_deleted'] ) && !empty( $r['user_username'] ) ) ? $r['user_username'] : 'Former member';
 
       unset( $r['user_username'], $r['user_deleted'] );
 
@@ -1901,6 +1889,14 @@
 
   }
 
+  // Extra columns the core delete-account route should clear (index.php calls this when it exists),
+  // so a deleted member's username becomes free again.
+  function account_delete_fields( ) {
+
+    return [ 'user_username' => null ];
+
+  }
+
   // Lets user/account.twig show the section and fill it in. Other sites that share the
   // template never define these, so the section stays hidden there.
   if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addGlobal' ) ):
@@ -1922,13 +1918,12 @@
 
     global $database;
 
-    $out = [ 'reviewed' => false, 'tips_left' => review_submit_limits( )['tips_per_place'], 'last_name' => '' ];
+    $out = [ 'reviewed' => false, 'tips_left' => review_submit_limits( )['tips_per_place'] ];
 
     try {
 
       $out['reviewed'] = $database->has( 'place_review', [ 'place_id' => $place_id, 'user_id' => $user_id, 'review_type' => 'review' ] );
       $out['tips_left'] = max( 0, $out['tips_left'] - (int) $database->count( 'place_review', [ 'place_id' => $place_id, 'user_id' => $user_id, 'review_type' => 'tip' ] ) );
-      $out['last_name'] = (string) $database->get( 'place_review', 'review_name', [ 'user_id' => $user_id, 'ORDER' => [ 'review_id' => 'DESC' ] ] );
 
     } catch( \Throwable $e ) {
 
@@ -1958,14 +1953,12 @@
 
     $clean['review_type'] = $type;
 
-    // The name shown is the account's username
+    // The name shown is always the account's current username
     if( empty( $account['username'] ) ):
 
       $errors['form'][] = 'Choose a username before posting.';
 
     endif;
-
-    $clean['review_name'] = (string) ( $account['username'] ?? '' );
 
     $body = trim( str_replace( "\r\n", "\n", (string) ( $post['review_body'] ?? '' ) ) );
 
@@ -2091,8 +2084,20 @@
 
     endif;
 
+    // Who posted it (read only): the account's current username
+    $author = '';
+
+    if( $review && !empty( $review['user_id'] ) ):
+
+      $u = $database->get( 'user', [ 'user_username', 'user_deleted' ], [ 'user_id' => $review['user_id'] ] );
+
+      $author = ( $u && empty( $u['user_deleted'] ) && !empty( $u['user_username'] ) ) ? $u['user_username'] : 'Former member';
+
+    endif;
+
     echo $template->render( 'admin/reviews/edit.twig', [
       'review' => $review,
+      'author' => $author,
       'form' => $form,
       'toast' => $toast,
       'place_label' => $place_label,
@@ -3037,11 +3042,11 @@
 
       if( $filters['q'] !== '' ):
 
-        $where['OR'] = [ 'place_review.review_name[~]' => $filters['q'], 'place_review.review_body[~]' => $filters['q'], 'place.place_name[~]' => $filters['q'] ];
+        $where['OR'] = [ 'user.user_username[~]' => $filters['q'], 'place_review.review_body[~]' => $filters['q'], 'place.place_name[~]' => $filters['q'] ];
 
       endif;
 
-      $join = [ '[>]place' => [ 'place_id' => 'place_id' ] ];
+      $join = [ '[>]place' => [ 'place_id' => 'place_id' ], '[>]user' => [ 'user_id' => 'user_id' ] ];
 
       $data = [];
       $total = 0;
@@ -3055,7 +3060,7 @@
         $total_pages = max( 1, (int) ceil( $total / $limits['per_page'] ) );
         $page = min( $page, $total_pages );
 
-        $data = $database->select( 'place_review', $join, [ 'place_review.review_id', 'place_review.place_id', 'place_review.review_type', 'place_review.review_name', 'place_review.review_rating', 'place_review.review_body', 'place_review.review_status', 'place_review.review_created', 'place.place_name' ], $where + [ 'ORDER' => [ 'place_review.review_created' => 'DESC', 'place_review.review_id' => 'DESC' ], 'LIMIT' => [ ( $page - 1 ) * $limits['per_page'], $limits['per_page'] ] ] ) ?: [];
+        $data = $database->select( 'place_review', $join, [ 'place_review.review_id', 'place_review.place_id', 'place_review.review_type', 'place_review.review_rating', 'place_review.review_body', 'place_review.review_status', 'place_review.review_created', 'place.place_name', 'user.user_username(review_author)', 'user.user_deleted' ], $where + [ 'ORDER' => [ 'place_review.review_created' => 'DESC', 'place_review.review_id' => 'DESC' ], 'LIMIT' => [ ( $page - 1 ) * $limits['per_page'], $limits['per_page'] ] ] ) ?: [];
 
         foreach( $statuses as $s => $label ):
 
@@ -3110,58 +3115,6 @@
       $return = $_SERVER['REQUEST_URI'] ?? '/admin/reviews/';
 
       echo $template->render( 'admin/reviews/homepage.twig', compact( 'data', 'filters', 'pagination', 'counts', 'toast', 'statuses', 'types', 'missing_table', 'place_name', 'params', 'return' ) );
-
-    });
-
-    $router->get( '/add', function( ) {
-
-      global $database;
-
-      $place = (int) ( $_GET['place'] ?? 0 );
-
-      review_render_form( null, [ 'value' => [ 'place_id' => $database->has( 'place', [ 'place_id' => $place ] ) ? $place : '', 'review_type' => 'review', 'review_status' => 'published', 'review_name' => '' ] ] );
-
-    });
-
-    $router->post( '/add', function( ) {
-
-      global $database;
-
-      [ $errors, $clean ] = review_validate( $_POST );
-
-      if( !$errors ):
-
-        $clean['review_updated'] = time( );
-
-        try {
-
-          $database->insert( 'place_review', $clean );
-
-          $id = (int) $database->id( );
-
-        } catch( \Throwable $e ) {
-
-          $id = 0;
-
-        }
-
-        if( $id ):
-
-          place_ratings_recalculate( (int) $clean['place_id'] );
-
-          flash_set( 'success', ( $clean['review_type'] === 'tip' ? 'Tip' : 'Review' ) . ' has been added' );
-
-          header( 'Location: /admin/reviews/' . $id . '/edit' );
-
-          return;
-
-        endif;
-
-        $errors['form'][] = 'It couldn\'t be saved. If the text has macrons or emoji, the review table may need to be utf8mb4 (see the part 7 SQL).';
-
-      endif;
-
-      review_render_form( null, [ 'value' => $_POST, 'error' => $errors ] );
 
     });
 
@@ -3329,7 +3282,7 @@
     if( $errors ):
 
       // Back to the place page with what they typed, so nothing is lost
-      $_SESSION['review_form'] = [ 'value' => array_intersect_key( $_POST, array_flip( [ 'review_type', 'review_name', 'review_rating', 'review_body', 'review_visited_on' ] ) ), 'error' => $errors ];
+      $_SESSION['review_form'] = [ 'value' => array_intersect_key( $_POST, array_flip( [ 'review_type', 'review_rating', 'review_body', 'review_visited_on' ] ) ), 'error' => $errors ];
       header( 'Location: ' . $path . '#review-form' );
 
       return;
@@ -3344,7 +3297,7 @@
 
     } catch( \Throwable $e ) {
 
-      $_SESSION['review_form'] = [ 'value' => array_intersect_key( $_POST, array_flip( [ 'review_type', 'review_name', 'review_rating', 'review_body', 'review_visited_on' ] ) ), 'error' => [ 'form' => [ 'That couldn\'t be saved. If your text has emoji or special characters, please try without them.' ] ] ];
+      $_SESSION['review_form'] = [ 'value' => array_intersect_key( $_POST, array_flip( [ 'review_type', 'review_rating', 'review_body', 'review_visited_on' ] ) ), 'error' => [ 'form' => [ 'That couldn\'t be saved. If your text has emoji or special characters, please try without them.' ] ] ];
 
     }
 
@@ -3423,6 +3376,8 @@
       return;
 
     }
+
+    if( !$recase_only && function_exists( 'account_log' ) ): account_log( (int) $account['id'], 'username_updated' ); endif;
 
     $account['username'] = $clean;
 
@@ -4099,13 +4054,13 @@
     $notice = $_SESSION['review_notice'] ?? null;
     unset( $_SESSION['review_form'], $_SESSION['review_notice'] );
 
-    $mine = $account ? review_my_feedback( (int) $place['place_id'], $account['id'] ) : [ 'reviewed' => false, 'tips_left' => review_submit_limits( )['tips_per_place'], 'last_name' => '' ];
+    $mine = $account ? review_my_feedback( (int) $place['place_id'], $account['id'] ) : [ 'reviewed' => false, 'tips_left' => review_submit_limits( )['tips_per_place'] ];
 
     $review_form = [
       'account' => (bool) $account,
       'username' => $account['username'] ?? null,
       'csrf' => $account ? review_csrf( ) : '',
-      'value' => $bounced['value'] ?? [ 'review_type' => $mine['reviewed'] ? 'tip' : 'review', 'review_name' => $mine['last_name'] ],
+      'value' => $bounced['value'] ?? [ 'review_type' => $mine['reviewed'] ? 'tip' : 'review' ],
       'error' => $bounced['error'] ?? [],
       'reviewed' => $mine['reviewed'],
       'tips_left' => $mine['tips_left'],
