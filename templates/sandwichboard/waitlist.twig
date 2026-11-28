@@ -1,0 +1,90 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Join the waitlist – ' ~ site.title, 'robots': 'noindex, follow' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <h1>Join the waitlist</h1>
+{% if not done %}
+                  <p>{{ site.name }} is invite only while it grows. Leave your email and we'll send an invite when there's a spot.</p>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if done %}
+              <div class="row">
+
+                <div class="toast toast-success">
+                  <div class="toast-content">
+                    <p><strong>You're on the list.</strong></p>
+                    <p>If there's a spot for that address, we'll email you an invite. Already have a code? <a href="/register/">Sign up here</a>.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+{% if form.error.form %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>{{ form.error.form.0 }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <form action="/waitlist/" method="post" class="row">
+
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+
+                <div class="form-group{% if form.error.waitlist_email %} has-error{% endif %}">
+                  <label class="form-label" for="waitlist_email">Email address</label>
+                  <input class="form-input" type="email" name="waitlist_email" id="waitlist_email" placeholder="Email address" value="{{ form.value.waitlist_email }}">
+{% if form.error.waitlist_email %}
+                  <p class="form-input-hint">{{ form.error.waitlist_email.0 }}</p>
+{% endif %}
+                </div>
+
+                <div class="form-group{% if form.error.waitlist_note %} has-error{% endif %}">
+                  <label class="form-label" for="waitlist_note">What are you hoping to find? (optional)</label>
+                  <input class="form-input" type="text" name="waitlist_note" id="waitlist_note" maxlength="200" value="{{ form.value.waitlist_note }}">
+{% if form.error.waitlist_note %}
+                  <p class="form-input-hint">{{ form.error.waitlist_note.0 }}</p>
+{% endif %}
+                </div>
+
+                <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                  <label for="website">Leave this empty</label>
+                  <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="form-group markdown">
+                  <p>We'll only use your email to send your invite. See our <a href="/help/privacy-policy/" target="_blank">Privacy Policy</a>.</p>
+                </div>
+
+                <div class="form-group">
+                  <button class="btn">Join the waitlist &rarr;</button>
+                </div>
+
+              </form>
+              <div class="row">
+
+                <ul class="user-actions">
+                  <li><a href="/register/">I have an invite code</a></li>
+                  <li><a href="/login/">Log in to your account</a></li>
+                </ul>
+
+              </div>
+{% endif %}
+
+            </section>
+
+{% endblock %}

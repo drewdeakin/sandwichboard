@@ -1,0 +1,128 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <style>
+              .place-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+              .place-chips a { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; background: #eee; text-decoration: none; font-size: 0.9em; }
+              .place-chips a.is-active { background: #1f1f1f; color: #fff; }
+              .place-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+            </style>
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Invites</span></li>
+                  </ul>
+
+                  <h1>Invites</h1>
+                  <p><a href="/admin/waitlist/">Waitlist</a></p>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if missing_table %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>The invite table isn't there yet. Run sql/part-8c2.sql first.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+              <div class="row">
+{% if reveal %}
+
+                <div class="form-group">
+                  <label class="form-label" for="invite_link">New invite link</label>
+                  <input class="form-input" type="text" id="invite_link" value="{{ reveal.link }}" readonly onfocus="this.select()">
+                  <p class="form-input-hint">Copy it now: it can't be shown again. Works once, expires in {{ reveal.days }} days.</p>
+                </div>
+{% endif %}
+
+                <h2>Create an invite</h2>
+                <p class="form-input-hint" style="display: block;">From the site, so it doesn't use any member's allowance. Add an email to send it, or leave it empty to get a link.</p>
+                <form method="post" action="/admin/invites/create/" class="place-filters">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input class="form-input" type="email" name="invite_email" placeholder="Email (optional)" aria-label="Email (optional)">
+                  <button type="submit">Create</button>
+                </form>
+
+                <h2>Give a member extra invites</h2>
+                <p class="form-input-hint" style="display: block;">Members get {{ per_member }} by default. This adds to that.</p>
+                <form method="post" action="/admin/invites/grant/" class="place-filters">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input class="form-input" type="text" name="username" placeholder="Username" aria-label="Username" autocomplete="off">
+                  <input class="form-input" type="number" name="amount" min="1" max="50" value="1" aria-label="How many more" style="width: 6rem;">
+                  <button type="submit">Add</button>
+                </form>
+
+                <h2>All invites</h2>
+                <ul class="place-chips">
+                  <li><a href="/admin/invites/"{% if not filter %} class="is-active"{% endif %}>All</a></li>
+{% for s, label in labels %}
+                  <li><a href="/admin/invites/?status={{ s }}"{% if filter == s %} class="is-active"{% endif %}>{{ label }}</a></li>
+{% endfor %}
+                </ul>
+{% if data %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>Created</th><th>From</th><th>For</th><th>Status</th><th>Expires</th><th>Joined as</th><th></th></tr>
+                  </thead>
+                  <tbody>
+{% for i in data %}
+                    <tr>
+                      <td>{{ i.invite_created|date('j M Y') }}</td>
+                      <td>{{ i.by }}</td>
+                      <td>{{ i.invite_email ?: 'Shared link' }}</td>
+                      <td>{{ i.label }}</td>
+                      <td>{{ i.invite_expires|date('j M Y') }}</td>
+                      <td>{{ i.joined_name }}</td>
+                      <td>
+{% if i.state == 'active' %}
+                        <form method="post" action="/admin/invites/{{ i.invite_id }}/revoke/" style="margin: 0;"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Cancel</button></form>
+{% endif %}
+                      </td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No invites yet.</p>
+{% endif %}
+{% if pagination.total_pages > 1 %}
+                <div class="pagination">
+{% if pagination.prev %}
+                  <a href="{{ pagination.prev }}">Previous</a>
+{% endif %}
+                  <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} total)</span>
+{% if pagination.next %}
+                  <a href="{{ pagination.next }}">Next</a>
+{% endif %}
+                </div>
+{% endif %}
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}

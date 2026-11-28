@@ -61,6 +61,92 @@
                 </div>
 {% endif %}
 
+{% if features is defined and features.invites %}
+{% set panel = invite_panel() %}
+{% if panel %}
+                <div class="form-section" id="invites">
+
+                  <div class="form-section_title">Invite people</div>
+                  <div class="form-section_fields">
+{% if panel.notice %}
+
+                    <div class="form-group toast toast-{{ panel.notice.type }}">
+                      <div class="toast-content">
+                        <p>{{ panel.notice.message }}</p>
+                      </div>
+                    </div>
+{% endif %}
+{% if panel.reveal %}
+
+                    <div class="form-group">
+                      <label class="form-label" for="invite_link">Your invite link</label>
+                      <input class="form-input" type="text" id="invite_link" value="{{ panel.reveal.link }}" readonly onfocus="this.select()">
+                      <p class="form-input-hint">Copy it now: for safety we can't show it again. It works once and expires in {{ panel.reveal.days }} days.</p>
+                    </div>
+{% endif %}
+
+                    <div class="form-group markdown">
+                      <p>This site is invite only while it grows. You have {{ panel.allowance }} invite{{ panel.allowance == 1 ? '' : 's' }}, and they don't refresh. An invite that expires or is cancelled comes back to you. <strong>{{ panel.left }} left.</strong></p>
+                    </div>
+{% if not panel.eligible %}
+
+                    <div class="form-group">
+                      <p class="form-input-hint" style="display: block;">{{ panel.reason }}</p>
+                    </div>
+{% elseif panel.left > 0 %}
+
+                    <form action="/account/invites/" method="post">
+                      <input type="hidden" name="csrf" value="{{ panel.csrf }}">
+                      <input type="hidden" name="invite_action" value="email">
+                      <div class="form-group">
+                        <label class="form-label" for="invite_email">Send an invite by email</label>
+                        <input class="form-input" type="email" name="invite_email" id="invite_email" placeholder="friend@example.com" autocomplete="off">
+                      </div>
+                      <div class="form-group">
+                        <button class="btn">Send invite &rarr;</button>
+                      </div>
+                    </form>
+
+                    <form action="/account/invites/" method="post">
+                      <input type="hidden" name="csrf" value="{{ panel.csrf }}">
+                      <input type="hidden" name="invite_action" value="link">
+                      <div class="form-group">
+                        <p class="form-input-hint" style="display: block;">Or make a link to share yourself. Each invite works once and lasts {{ panel.days }} days.</p>
+                        <button class="btn">Create a link &rarr;</button>
+                      </div>
+                    </form>
+{% endif %}
+{% if panel.items %}
+
+                    <div class="form-group">
+                      <label class="form-label">Your invites</label>
+                      <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                        <tbody>
+{% for item in panel.items %}
+                          <tr>
+                            <td>{{ item.who }}<br><small>{{ item.note }}</small></td>
+                            <td>{{ item.label }}</td>
+                            <td>
+{% if item.can_cancel %}
+                              <form action="/account/invites/{{ item.id }}/cancel/" method="post" style="margin: 0;">
+                                <input type="hidden" name="csrf" value="{{ panel.csrf }}">
+                                <button type="submit">Cancel</button>
+                              </form>
+{% endif %}
+                            </td>
+                          </tr>
+{% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+{% endif %}
+
+                  </div>
+
+                </div>
+{% endif %}
+{% endif %}
+
                 <div class="form-section">
 
                   <div class="form-section_title">Email Address</div>
@@ -138,7 +224,7 @@
 {% if form.error.user_password_new %}
                       <p class="form-input-hint">{{ form.error.user_password_new.0|raw }}</p>
 {% else %}
-                      <p class="form-input-hint">Must be at least 6 characters</p>
+                      <p class="form-input-hint">Must be at least {{ password_min ?? 6 }} characters</p>
 {% endif %}
                     </div>
 
