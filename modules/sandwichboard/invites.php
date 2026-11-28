@@ -306,8 +306,23 @@
 
   }
 
-  // What the "Invite people" section of the account page needs.
+  // What the "Invite people" section of the account page needs. Null (section hidden) if the
+  // invite table isn't there yet, so the account page keeps working before the SQL is run.
   function invite_panel( ) {
+
+    try {
+
+      return invite_panel_build( );
+
+    } catch( \Throwable $e ) {
+
+      return null;
+
+    }
+
+  }
+
+  function invite_panel_build( ) {
 
     global $database;
 
