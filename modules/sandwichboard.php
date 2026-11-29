@@ -1901,7 +1901,7 @@
   // template never define these, so the section stays hidden there.
   if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addGlobal' ) ):
 
-    $template->addGlobal( 'features', [ 'usernames' => true, 'invites' => true ] );
+    $template->addGlobal( 'features', [ 'usernames' => true, 'invites' => true, 'points' => true ] );
 
   endif;
 
@@ -3166,6 +3166,8 @@
           // Both places if it was moved from one to another
           place_ratings_recalculate( (int) $clean['place_id'] );
 
+          points_sync_review( (int) $id );
+
           if( (int) $review['place_id'] !== (int) $clean['place_id'] ): place_ratings_recalculate( (int) $review['place_id'] ); endif;
 
           flash_set( 'success', 'Saved' );
@@ -3201,6 +3203,8 @@
 
         place_ratings_recalculate( (int) $review['place_id'] );
 
+        points_sync_review( (int) $id );
+
         flash_set( 'success', 'Marked ' . strtolower( review_statuses( )[$status] ) );
 
       else:
@@ -3226,6 +3230,8 @@
       $database->delete( 'place_review', [ 'review_id' => $id ] );
 
       place_ratings_recalculate( (int) $review['place_id'] );
+
+      points_sync_review( (int) $id );
 
       flash_set( 'success', 'Deleted' );
 
@@ -3424,6 +3430,8 @@
         $database->delete( 'place_review', [ 'review_id' => $review['review_id'] ] );
 
         place_ratings_recalculate( (int) $review['place_id'] );
+
+        points_sync_review( (int) $review['review_id'] );
 
         $_SESSION['review_notice'] = [ 'type' => 'success', 'message' => 'Deleted.' ];
 
@@ -4173,5 +4181,6 @@
   // Registration modes, waitlist, invites and email (part 8c-2)
 
   require __DIR__ . '/sandwichboard/invites.php';
+  require __DIR__ . '/sandwichboard/points.php';
 
 ?>

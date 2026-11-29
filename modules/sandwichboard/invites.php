@@ -769,6 +769,8 @@
 
     endif;
 
+    if( $invite && function_exists( 'points_award_invite' ) ): points_award_invite( $invite ); endif;
+
     header( 'Location: /' );
 
   });
