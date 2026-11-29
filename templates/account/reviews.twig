@@ -51,6 +51,30 @@
 {% endfor %}
 
               </div>
+{% if photos %}
+              <div class="row" id="photos">
+
+                <h2>Your photos</h2>
+{% for p in photos %}
+                <article class="my-review">
+                  <p><img src="{{ p.image_thumb ?: p.image_path }}" alt="" width="120" loading="lazy"></p>
+                  <p>
+                    <a href="{{ p.url }}">{{ p.place_name }}</a>
+                    &middot; <strong>{{ photo_statuses[p.image_status] ?? p.image_status }}</strong>
+                    &middot; <small>{{ p.image_created|date('j M Y') }}</small>
+                  </p>
+{% if p.image_caption %}
+                  <p>{{ p.image_caption }}</p>
+{% endif %}
+                  <form action="/account/photos/{{ p.image_id }}/delete" method="post" onsubmit="return confirm('Delete this photo permanently?');">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button type="submit">Delete</button>
+                  </form>
+                </article>
+{% endfor %}
+
+              </div>
+{% endif %}
 
             </section>
 

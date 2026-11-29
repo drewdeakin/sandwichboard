@@ -184,6 +184,31 @@
 
   }
 
+  // Same for a photo: published with a member behind it earns points, anything else (or gone) takes them back
+  function points_sync_image( int $image_id ) {
+
+    global $database;
+
+    try {
+
+      $image = $database->get( 'place_image', [ 'image_id', 'image_user_id', 'image_status' ], [ 'image_id' => $image_id ] );
+
+    } catch( \Throwable $e ) {
+
+      return false;
+
+    }
+
+    if( $image && $image['image_status'] === 'published' && !empty( $image['image_user_id'] ) ):
+
+      return points_record( (int) $image['image_user_id'], 'photo', 'photo', $image_id );
+
+    endif;
+
+    return points_reverse( 'photo', $image_id );
+
+  }
+
   // The inviter gets their points when the person they invited joins.
   function points_award_invite( array $invite ) {
 
@@ -369,6 +394,12 @@
         foreach( $database->select( 'place_review', [ 'review_id', 'user_id' ], [ 'review_status' => 'published', 'user_id[!]' => null ] ) ?: [ ] as $r ):
 
           if( points_sync_review( (int) $r['review_id'] ) ): $count++; $users[ (int) $r['user_id'] ] = true; endif;
+
+        endforeach;
+
+        foreach( $database->select( 'place_image', [ 'image_id', 'image_user_id' ], [ 'image_status' => 'published', 'image_user_id[!]' => null ] ) ?: [ ] as $img ):
+
+          if( points_sync_image( (int) $img['image_id'] ) ): $count++; $users[ (int) $img['image_user_id'] ] = true; endif;
 
         endforeach;
 
