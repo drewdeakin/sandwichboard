@@ -1,0 +1,22 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Not found – ' ~ site.title, 'robots': 'noindex' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <h1>We couldn't find that</h1>
+                  <p><a href="/forum/">Back to the forum</a></p>
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Forum – ' ~ site.title, 'description': 'Talk food and eating out with other ' ~ site.name ~ ' members.' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><span>Forum</span></li>
+                  </ul>
+
+                  <h1>Forum</h1>
+
+                </div>
+
+              </div>
+{% if notice %}
+              <div class="row">
+
+                <div class="toast toast-{{ notice.type }}">
+                  <div class="toast-content">
+                    <p>{{ notice.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+{% if missing %}
+                <p>The forum isn't set up yet.</p>
+{% elseif boards %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>Board</th><th>Threads</th><th>Latest</th></tr>
+                  </thead>
+                  <tbody>
+{% for b in boards %}
+                    <tr>
+                      <td><a href="/forum/{{ b.board_slug }}/"><strong>{{ b.board_name }}</strong></a>{% if b.board_status == 'archived' %} <small>(read only)</small>{% endif %}{% if b.board_description %}<br><small>{{ b.board_description }}</small>{% endif %}</td>
+                      <td>{{ b.threads }}</td>
+                      <td>{% if b.last %}{{ b.last|date('j M Y') }}{% else %}&ndash;{% endif %}</td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No boards yet.</p>
+{% endif %}
+              </div>
+
+            </section>
+
+{% endblock %}

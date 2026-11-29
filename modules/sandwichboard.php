@@ -7,6 +7,7 @@
     'title' => 'Explore',
     'children' => [
       [ 'title' => 'Auckland', 'url' => '/auckland', 'priority' => 0.8, 'freq' => 'weekly' ],
+      [ 'title' => 'Forum', 'url' => '/forum/', 'priority' => 0.4, 'freq' => 'daily' ],
     ],
   ];
 
@@ -4211,6 +4212,7 @@
   // Registration modes, waitlist, invites and email (part 8c-2)
 
   require __DIR__ . '/sandwichboard/invites.php';
+  require __DIR__ . '/sandwichboard/forum.php';
   require __DIR__ . '/sandwichboard/points.php';
 
 ?>
