@@ -1,0 +1,112 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Points</span></li>
+                  </ul>
+
+                  <h1>Points</h1>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if missing_table %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>The points table isn't there yet. Run sql/part-9a.sql first.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+              <div class="row">
+
+                <p class="form-input-hint" style="display: block;">A published review is worth {{ settings.review }}, a tip {{ settings.tip }}, a photo {{ settings.photo }}, and an invited member joining {{ settings.invite }}. Hiding or deleting a contribution takes its points back.</p>
+
+                <h2>Find a member</h2>
+                <form method="get" action="/admin/points/" class="place-filters">
+                  <input class="form-input" type="text" name="q" value="{{ q }}" placeholder="Username" aria-label="Username" autocomplete="off">
+                  <button type="submit">Look up</button>
+                </form>
+{% if q and not member %}
+                <p>No member is called {{ q }}.</p>
+{% endif %}
+{% if member %}
+
+                <h3>{{ member.username }}</h3>
+                <p>{{ member.total }} points in total, {{ member.month }} this month.{% if member.deleted %} (Account deleted.){% endif %}</p>
+
+                <form method="post" action="/admin/points/adjust/" class="place-filters">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="username" value="{{ member.username }}">
+                  <input class="form-input" type="number" name="points" min="-1000" max="1000" placeholder="+/- points" aria-label="Points" style="width: 8rem;">
+                  <input class="form-input" type="text" name="note" maxlength="200" placeholder="Reason (members can see it)" aria-label="Reason" style="min-width: 16rem;">
+                  <button type="submit">Adjust</button>
+                </form>
+{% if ledger %}
+
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>When</th><th>What</th><th>Points</th><th></th></tr>
+                  </thead>
+                  <tbody>
+{% for l in ledger %}
+                    <tr>
+                      <td>{{ l.ledger_created|date('j M Y') }}</td>
+                      <td>{{ labels[l.ledger_event] ?? l.ledger_event }}{% if l.ledger_note %}: {{ l.ledger_note }}{% endif %}</td>
+                      <td>{{ l.ledger_points > 0 ? '+' : '' }}{{ l.ledger_points }}</td>
+                      <td>{% if l.ledger_reversed %}Taken back {{ l.ledger_reversed|date('j M Y') }}{% endif %}</td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% endif %}
+{% endif %}
+
+                <h2>Top members</h2>
+{% if top %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <tbody>
+{% for t in top %}
+                    <tr><td><a href="/admin/points/?q={{ t.username|url_encode }}">{{ t.username }}</a></td><td>{{ t.total }}</td></tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No points yet.</p>
+{% endif %}
+
+                <h2>Catch up existing contributions</h2>
+                <p class="form-input-hint" style="display: block;">Awards points for everything already published, and for invites already used. Run it once after installing; running it again changes nothing.</p>
+                <form method="post" action="/admin/points/backfill/">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <button type="submit">Award past points</button>
+                </form>
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}

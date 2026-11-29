@@ -147,6 +147,40 @@
 {% endif %}
 {% endif %}
 
+{% set points = (features is defined and features.points) ? points_panel() : null %}
+{% if points %}
+                <div class="form-section" id="points">
+
+                  <div class="form-section_title">Your points</div>
+                  <div class="form-section_fields">
+
+                    <div class="form-group markdown">
+                      <p><strong>{{ points.total }} point{{ points.total == 1 ? '' : 's' }}</strong>, {{ points.month_points }} earned in {{ points.month_label }}.</p>
+                      <p>You earn points when what you add is published:{% for e in points.earn %} {{ e.what|lower }} {{ e.points }}{{ loop.last ? '.' : ',' }}{% endfor %}</p>
+                    </div>
+{% if points.recent %}
+
+                    <div class="form-group">
+                      <label class="form-label">Recent</label>
+                      <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                        <tbody>
+{% for r in points.recent %}
+                          <tr>
+                            <td>{{ r.what }}{% if r.note %}<br><small>{{ r.note }}</small>{% endif %}</td>
+                            <td>{{ r.when|date('j M') }}</td>
+                            <td>{% if r.reversed %}<s>{{ r.points > 0 ? '+' : '' }}{{ r.points }}</s> taken back{% else %}{{ r.points > 0 ? '+' : '' }}{{ r.points }}{% endif %}</td>
+                          </tr>
+{% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+{% endif %}
+
+                  </div>
+
+                </div>
+{% endif %}
+
                 <div class="form-section">
 
                   <div class="form-section_title">Email Address</div>
