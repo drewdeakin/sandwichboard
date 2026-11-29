@@ -53,9 +53,9 @@
               <div class="row">
 
 {% if item %}
-                <form action="/admin/{{ section.slug }}/{{ attribute( item, section.primary_key ) }}/edit" method="post">
+                <form action="/admin/{{ section.slug }}/{{ attribute( item, section.primary_key ) }}/edit" method="post">{{ csrf_field() }}
 {% else %}
-                <form action="/admin/{{ section.slug }}/add" method="post">
+                <form action="/admin/{{ section.slug }}/add" method="post">{{ csrf_field() }}
 {% endif %}
 
 {% for name, field in section.fields %}

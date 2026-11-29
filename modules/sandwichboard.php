@@ -1,5 +1,8 @@
 <?php
 
+  // Every form on this site carries a CSRF token (csrf_field() in the templates), so the core can insist on it
+  if( function_exists( 'csrf_enforce' ) ): csrf_enforce( true ); endif;
+
   $sitemap['sandwichboard'] = [
     'title' => 'Explore',
     'children' => [
@@ -2471,11 +2474,34 @@
   // Nominatim usage policy. If address accuracy matters more later, swap this one
   // function for AddressFinder or similar; the endpoints and the form don't care.
 
+  // config.json: "geocoding": { "contact_email": "you@sandwichboard.co.nz" } (falls back to the Postmark from address)
+  function place_geocoding_contact( ) {
+
+    foreach( [ 'geocoding.contact_email', 'postmark.from' ] as $key ):
+
+      $value = function_exists( 'reg_setting' ) ? trim( (string) reg_setting( $key, '' ) ) : '';
+
+      if( preg_match( '/<([^>]+)>/', $value, $m ) ): $value = $m[1]; endif;
+
+      if( filter_var( $value, FILTER_VALIDATE_EMAIL ) ): return $value; endif;
+
+    endforeach;
+
+    return '';
+
+  }
+
   function place_nominatim( string $endpoint, array $params ) {
 
     $params += [ 'format' => 'jsonv2', 'addressdetails' => 1, 'accept-language' => 'en' ];
 
     $url = 'https://nominatim.openstreetmap.org/' . $endpoint . '?' . http_build_query( $params );
+
+    // Nominatim's usage policy needs a real way to contact us in the User-Agent. No address set = no lookups,
+    // rather than sending a made-up one.
+    $contact = place_geocoding_contact( );
+
+    if( $contact === '' ): return null; endif;
 
     $cache_dir = dirname( __DIR__, 1 ) . '/storage/geocode/';
     $cache_file = $cache_dir . md5( $url ) . '.json';
@@ -2492,7 +2518,7 @@
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_TIMEOUT => 8,
       // Nominatim requires an identifying User-Agent with a way to contact you
-      CURLOPT_USERAGENT => 'Sandwichboard.co.nz admin (CHANGE-ME@sandwichboard.co.nz)',
+      CURLOPT_USERAGENT => 'Sandwichboard.co.nz admin (' . $contact . ')',
       CURLOPT_HTTPHEADER => [ 'Accept: application/json' ],
     ]);
 
@@ -3818,7 +3844,7 @@
 
         http_response_code( 502 );
 
-        echo json_encode( [ 'success' => false, 'error' => 'The address lookup service didn\'t respond. Try again in a moment.' ] );
+        echo json_encode( [ 'success' => false, 'error' => place_geocoding_contact( ) === '' ? 'Address lookup isn\'t set up yet: add geocoding.contact_email to config.json.' : 'The address lookup service didn\'t respond. Try again in a moment.' ] );
 
         return;
 
@@ -3851,7 +3877,7 @@
 
         http_response_code( 502 );
 
-        echo json_encode( [ 'success' => false, 'error' => 'The address lookup service didn\'t respond.' ] );
+        echo json_encode( [ 'success' => false, 'error' => place_geocoding_contact( ) === '' ? 'Address lookup isn\'t set up yet: add geocoding.contact_email to config.json.' : 'The address lookup service didn\'t respond.' ] );
 
         return;
 
