@@ -147,6 +147,31 @@
 {% endif %}
 {% endif %}
 
+{% set notify = (features is defined and features.points) ? notify_preference() : null %}
+{% if notify is not null %}
+                <div class="form-section" id="notifications">
+
+                  <div class="form-section_title">Email</div>
+                  <div class="form-section_fields">
+
+                    <form action="/account/notifications" method="post">
+                      <input type="hidden" name="csrf" value="{{ account_csrf() }}">
+
+                      <div class="form-group">
+                        <label><input type="checkbox" name="notify_email" value="1"{% if notify %} checked{% endif %}> Email me when a review, tip, photo or forum post of mine has been approved</label>
+                      </div>
+
+                      <div class="form-group">
+                        <button class="btn">Save</button>
+                      </div>
+
+                    </form>
+
+                  </div>
+
+                </div>
+{% endif %}
+
 {% set points = (features is defined and features.points) ? points_panel() : null %}
 {% if points %}
                 <div class="form-section" id="points">

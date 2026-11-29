@@ -177,13 +177,15 @@
 
     global $database;
 
-    $post = $database->get( 'forum_post', [ 'post_id', 'thread_id' ], [ 'post_id' => $post_id ] );
+    $post = $database->get( 'forum_post', [ 'post_id', 'thread_id', 'post_status' ], [ 'post_id' => $post_id ] );
 
     if( !$post ) return false;
 
     $database->update( 'forum_post', [ 'post_status' => $status ], [ 'post_id' => $post_id ] );
 
     forum_thread_refresh( (int) $post['thread_id'] );
+
+    if( $status === 'published' && function_exists( 'notify_forum_published' ) ): notify_forum_published( (int) $post_id, $post['post_status'] ); endif;
 
     return true;
 
@@ -353,6 +355,8 @@
 
       forum_thread_refresh( (int) $id );
 
+      if( !$live && function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new forum reply' ); endif;
+
       forum_notice( 'success', $live ? 'Posted.' : 'Thanks! Your reply will appear once a moderator has approved it. After a few approved posts, yours go live straight away.' );
 
       forum_redirect( $live ? $back . '?' . http_build_query( [ 'page' => (int) ceil( (int) $database->count( 'forum_post', [ 'thread_id' => $id, 'post_status' => 'published' ] ) / $limits['per_page'] ) ] ) . '#post-' . $post_id : $back );
@@ -383,6 +387,8 @@
         if( (int) $database->count( 'forum_report', [ 'post_id' => $post_id, 'report_status' => 'open' ] ) >= forum_limits( )['report_hold'] ):
 
           forum_post_set_status( (int) $post_id, 'pending' );
+
+          if( function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A reported forum post' ); endif;
 
         endif;
 
@@ -521,6 +527,8 @@
       });
 
       if( !$done || !$thread_id ): forum_notice( 'error', 'That couldn\'t be saved. Please try again.' ); forum_redirect( $back ); return; endif;
+
+      if( !$live && function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new forum thread' ); endif;
 
       if( $live ):
 

@@ -706,6 +706,9 @@
 
         account_log( $current['id'], "password_updated" );
 
+        // Anyone else signed in to this account (another device, or someone who found the old password) is signed out
+        $database->delete( 'session', [ 'user_id' => $current['id'], 'session_key[!]' => (string) ( $_COOKIE['session_key'] ?? '' ) ] );
+
   			echo $template->render( 'user/account.twig', [
   				"account" => $current,
   				"toast" => [
@@ -997,7 +1000,7 @@
    							],
    							'toast' => [
   								'type' => 'warning',
-  								'message' => 'Oops! That password doesn\'t look right. Give it another go?',
+  								'message' => 'Oops! That email or password doesn\'t look right. Give it another go?',
                   'actions' => [
                     [
                       'href' => '/password/forgot/',
@@ -1014,6 +1017,9 @@
    					rate_record( 'login_ip', $login_ip );
    					rate_record( 'login_email', $login_email_key );
 
+   					// Same time and same words as a wrong password, so this page can't be used to find out who has an account
+   					password_verify( (string) $_POST['user_password'], '$2y$10$' . str_repeat( 'a', 53 ) );
+
    					unset( $_POST['user_password'] );
 
    					echo $template->render( 'user/login.twig', [
@@ -1021,8 +1027,14 @@
    					  'value' => $_POST,
   						],
   						'toast' => [
-   							'type' => 'error',
-   							'message' => 'Hmm, we couldn\'t find an account with that email. Want to double-check for typos?',
+   							'type' => 'warning',
+   							'message' => 'Oops! That email or password doesn\'t look right. Give it another go?',
+                'actions' => [
+                  [
+                    'href' => '/password/forgot/',
+                    'label' => 'Forgotten your password?'
+                  ]
+                ]
   						],
    					]);
 
@@ -1049,7 +1061,7 @@
 
   // Logout
 
-  $router->get( '/logout', function ( ) {
+  function perform_logout( ) {
 
   	global $database;
 
@@ -1072,6 +1084,28 @@
   	endif;
 
   	header( 'Location: /' );
+
+  }
+
+  // A link or page on another site mustn't be able to log someone out: a cross-site request gets a confirmation
+  // button instead. Ordinary links on this site (and browsers that don't say where a request came from) log out at once.
+  $router->get( '/logout', function ( ) {
+
+  	if( ( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '' ) === 'cross-site' && user( ) ):
+
+  		echo '<!doctype html><meta charset="utf-8"><title>Log out</title><form method="post" action="/logout">' . csrf_field( ) . '<p>Log out?</p><button type="submit">Log out</button> <a href="/">Cancel</a></form>';
+
+  		return;
+
+  	endif;
+
+  	perform_logout( );
+
+  });
+
+  $router->post( '/logout', function ( ) {
+
+  	perform_logout( );
 
   });
 

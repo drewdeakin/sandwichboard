@@ -1,0 +1,15 @@
+# Gaps work
+
+Run `sql/gaps.sql` (adds `user.user_notify_email`). Everything works without it; the member switch just stays hidden.
+
+## Fixed
+- **Photo credits** follow the member: a member's photo is credited by their current username, "Former member" if the account is deleted. Admin-added photos keep the typed credit. The gallery editor ignores credit edits on member photos.
+- **Deleting a place** now also removes its reviews, tips and photos and takes back the points they earned.
+- **Login** gives the same message (and takes the same time) for an unknown email and a wrong password, so it can't be used to check who has an account.
+- **Logout**: a link from another site no longer logs you out immediately; it shows a "Log out?" button. Links on this site work as before. There is also `POST /logout`.
+- **Changing your password** signs out every other device. (`user_key` itself is left alone: it's the member's permanent id, also used as their Recombee id, and on its own it can't sign anyone in; the per-login session key is the real secret.)
+
+## Email (Postmark)
+- **To you** when something is waiting: a new review or tip, photo, forum thread or reply (or a post held by reports). One short email with what's waiting and links to the right admin page, at most 30 an hour. Needs `"notifications": { "admin_email": "you@sandwichboard.co.nz" }` in `config.json`; without it nothing is sent.
+- **To members** when their review, tip, photo, forum thread or reply is approved (only when it newly becomes published, so no repeats). On by default; each member can switch it off under Account > Email. `"notifications": { "members": false }` switches it off for everyone.
+- A failed email never affects the person using the site.

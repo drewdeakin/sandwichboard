@@ -205,6 +205,8 @@
 
       $_SESSION['photo_notice'] = [ 'type' => 'success', 'message' => 'Thanks! Your photo will appear once it has been approved.' ];
 
+      if( function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new photo' ); endif;
+
     } catch( \Throwable $e ) {
 
       @unlink( $dir . $filename );
@@ -357,6 +359,8 @@
       endif;
 
       if( function_exists( 'points_sync_image' ) ): points_sync_image( (int) $row['image_id'] ); endif;
+
+      if( $action === 'publish' && function_exists( 'notify_photo_published' ) ): notify_photo_published( (int) $row['image_id'], $row['image_status'] ); endif;
 
       $back( 'success', $action === 'publish' ? 'Published.' : ( $action === 'hide' ? 'Hidden.' : 'Deleted.' ) );
 

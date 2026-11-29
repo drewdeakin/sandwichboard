@@ -838,6 +838,32 @@
 
     }
 
+    // A member's photo is credited by their current username, so a changed or deleted account is reflected
+    // (an admin's photo keeps whatever credit was typed in)
+    $uids = array_values( array_unique( array_filter( array_map( 'intval', array_column( $rows, 'image_user_id' ) ) ) ) );
+
+    if( $uids ):
+
+      $names = [ ];
+
+      try {
+
+        foreach( $database->select( 'user', [ 'user_id', 'user_username', 'user_deleted' ], [ 'user_id' => $uids ] ) ?: [ ] as $u ):
+
+          $names[ (int) $u['user_id'] ] = ( empty( $u['user_deleted'] ) && !empty( $u['user_username'] ) ) ? $u['user_username'] : 'Former member';
+
+        endforeach;
+
+      } catch( \Throwable $e ) { }
+
+      foreach( $rows as $k => $r ):
+
+        if( !empty( $r['image_user_id'] ) ): $rows[$k]['image_credit'] = $names[ (int) $r['image_user_id'] ] ?? 'Former member'; endif;
+
+      endforeach;
+
+    endif;
+
     $images = array_map( 'place_image_view', $rows );
 
     if( !$published_only ) return $images;
@@ -2789,6 +2815,17 @@
 
       endif;
 
+      // What members earned points for here, so those points can be taken back once the place is gone
+      $review_ids = [ ];
+      $image_ids = [ ];
+
+      try {
+
+        $review_ids = $database->select( 'place_review', 'review_id', [ 'place_id' => $place_id ] ) ?: [ ];
+        $image_ids = $database->select( 'place_image', 'image_id', [ 'place_id' => $place_id ] ) ?: [ ];
+
+      } catch( \Throwable $e ) { }
+
       $result = $database->delete( 'place', [ 'place_id' => $place_id ] );
 
       if( !$result || $result->rowCount( ) < 1 ):
@@ -2802,6 +2839,21 @@
       endif;
 
       place_images_cleanup( (int) $place_id );
+
+      // Reviews, tips and photos of a deleted place go with it, and so do the points they earned
+      try {
+
+        $database->delete( 'place_review', [ 'place_id' => $place_id ] );
+        $database->delete( 'place_image', [ 'place_id' => $place_id ] );
+
+        if( function_exists( 'points_reverse' ) ):
+
+          foreach( $review_ids as $id ): points_reverse( 'contribution', (int) $id ); endforeach;
+          foreach( $image_ids as $id ): points_reverse( 'photo', (int) $id ); endforeach;
+
+        endif;
+
+      } catch( \Throwable $e ) { }
 
       flash_set( 'success', '\'' . $place['place_name'] . '\' has been deleted' );
 
@@ -3199,6 +3251,8 @@
 
           points_sync_review( (int) $id );
 
+          if( function_exists( 'notify_review_published' ) ): notify_review_published( (int) $id, $review['review_status'] ); endif;
+
           if( (int) $review['place_id'] !== (int) $clean['place_id'] ): place_ratings_recalculate( (int) $review['place_id'] ); endif;
 
           flash_set( 'success', 'Saved' );
@@ -3235,6 +3289,8 @@
         place_ratings_recalculate( (int) $review['place_id'] );
 
         points_sync_review( (int) $id );
+
+        if( function_exists( 'notify_review_published' ) ): notify_review_published( (int) $id, $review['review_status'] ); endif;
 
         flash_set( 'success', 'Marked ' . strtolower( review_statuses( )[$status] ) );
 
@@ -3331,6 +3387,8 @@
       $database->insert( 'place_review', $clean );
 
       $_SESSION['review_notice'] = [ 'type' => 'success', 'message' => 'Thanks! Your ' . ( $clean['review_type'] === 'tip' ? 'tip' : 'review' ) . ' will appear once it has been approved.' ];
+
+      if( function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new ' . ( $clean['review_type'] === 'tip' ? 'tip' : 'review' ) ); endif;
 
     } catch( \Throwable $e ) {
 
@@ -3656,6 +3714,9 @@
 
           if( !array_key_exists( $field, $_POST ) ) continue;
 
+          // A member's photo is always credited to the member
+          if( $column === 'image_credit' && !empty( $row['image_user_id'] ) ) continue;
+
           $value = trim( (string) $_POST[$field] );
 
           if( mb_strlen( $value ) > 255 ):
@@ -3706,6 +3767,8 @@
         if( $changes ): $database->update( 'place_image', $changes, [ 'image_id' => $row['image_id'] ] ); endif;
 
         if( isset( $changes['image_status'] ) && function_exists( 'points_sync_image' ) ): points_sync_image( (int) $row['image_id'] ); endif;
+
+        if( isset( $changes['image_status'] ) && function_exists( 'notify_photo_published' ) ): notify_photo_published( (int) $row['image_id'], $row['image_status'] ); endif;
 
         echo json_encode( [ 'success' => true, 'image' => place_image_view( $database->get( 'place_image', '*', [ 'image_id' => $row['image_id'] ] ) ) ] );
 
@@ -4216,6 +4279,7 @@
   // Registration modes, waitlist, invites and email (part 8c-2)
 
   require __DIR__ . '/sandwichboard/invites.php';
+  require __DIR__ . '/sandwichboard/notify.php';
   require __DIR__ . '/sandwichboard/forum.php';
   require __DIR__ . '/sandwichboard/photos.php';
   require __DIR__ . '/sandwichboard/points.php';
