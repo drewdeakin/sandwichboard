@@ -680,7 +680,7 @@
   		$validator = new Valitron\Validator( $_POST );
 
   		$validator->rule( "required", [ "user_password_current", "user_password_new", "user_password_confirm" ] );
-  		$validator->rule( "lengthMin", "user_password_new", 6 );
+  		$validator->rule( "lengthMin", "user_password_new", function_exists( 'password_min_length' ) ? password_min_length( ) : 6 );
   		$validator->rule( "equals", "user_password_confirm", "user_password_new" );
 
   		$validator->labels([

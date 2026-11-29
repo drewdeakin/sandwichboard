@@ -1901,7 +1901,7 @@
   // template never define these, so the section stays hidden there.
   if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addGlobal' ) ):
 
-    $template->addGlobal( 'features', [ 'usernames' => true ] );
+    $template->addGlobal( 'features', [ 'usernames' => true, 'invites' => true ] );
 
   endif;
 
@@ -4169,5 +4169,9 @@
     echo $template->render( 'homepage.twig' );
 
   });
+
+  // Registration modes, waitlist, invites and email (part 8c-2)
+
+  require __DIR__ . '/sandwichboard/invites.php';
 
 ?>

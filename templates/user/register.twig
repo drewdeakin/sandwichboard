@@ -30,7 +30,33 @@
 
               </div>
 {% endif %}
+{% if registration is defined and registration.mode == 'closed' %}
+              <div class="row">
+
+                <div class="toast toast-warning">
+                  <div class="toast-content">
+                    <p>Sign-ups are closed right now. Please check back soon.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
               <form action="/register/" method="post" class="row">
+{% if csrf is defined %}
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+{% endif %}
+{% if registration is defined and (registration.mode == 'invite' or registration.invite_code) %}
+
+                <div class="form-group{% if form.error.invite_code %} has-error{% endif %}">
+                  <label class="form-label" for="invite_code">Invite code</label>
+                  <input class="form-input" type="text" name="invite_code" id="invite_code" placeholder="XXXX-XXXX-XXXX-XXXX" value="{{ form.value.invite_code ?? registration.invite_code }}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+{% if form.error.invite_code %}
+                  <p class="form-input-hint">{{ form.error.invite_code.0 }}</p>
+{% elseif registration.mode == 'invite' %}
+                  <p class="form-input-hint">Sign-ups are by invite only. Don't have one? <a href="/waitlist/">Join the waitlist</a>.</p>
+{% endif %}
+                </div>
+{% endif %}
 
                 <div class="form-group{% if form.error.user_email %} has-error{% endif %}">
                   <label class="form-label" for="user_email">What's your email address?</label>
@@ -39,14 +65,26 @@
                   <p class="form-input-hint">{{ form.error.user_email.0|raw }}</p>
 {% endif %}
                 </div>
+{% if features is defined and features.usernames %}
+
+                <div class="form-group{% if form.error.user_username %} has-error{% endif %}">
+                  <label class="form-label" for="user_username">Choose a username</label>
+                  <input class="form-input" type="text" name="user_username" id="user_username" placeholder="Username" minlength="{{ username_rules().min }}" maxlength="{{ username_rules().max }}" value="{{ form.value.user_username }}" autocomplete="username" autocapitalize="off" spellcheck="false">
+{% if form.error.user_username %}
+                  <p class="form-input-hint">{{ form.error.user_username.0 }}</p>
+{% else %}
+                  <p class="form-input-hint">Shown with your reviews and tips. {{ username_rules().min }} to {{ username_rules().max }} characters: letters, numbers, underscores and hyphens.</p>
+{% endif %}
+                </div>
+{% endif %}
 
                 <div class="form-group{% if form.error.user_password %} has-error{% endif %}">
                   <label class="form-label" for="user_password">Choose a password</label>
-                  <input class="form-input" type="password" name="user_password" id="user_password" placeholder="Password">
+                  <input class="form-input" type="password" name="user_password" id="user_password" placeholder="Password" autocomplete="new-password">
 {% if form.error.user_password %}
                   <p class="form-input-hint">{{ form.error.user_password.0|raw }}</p>
 {% else %}
-                  <p class="form-input-hint">Must be at least 6 characters</p>
+                  <p class="form-input-hint">Must be at least {{ registration.password_min ?? 6 }} characters</p>
 {% endif %}
                 </div>
 
@@ -59,6 +97,7 @@
                 </div>
 
               </form>
+{% endif %}
               <div class="row">
 
                 <ul class="user-actions">
