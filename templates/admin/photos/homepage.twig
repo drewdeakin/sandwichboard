@@ -1,0 +1,71 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Member photos</span></li>
+                  </ul>
+
+                  <h1>Member photos</h1>
+                  <p>Photos members have sent in. Approving one shows it on the place's page and gives the member their photo points. You can set a photo as the cover, or fix its caption, in the place's gallery.</p>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if missing_table %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>Member photos aren't set up yet. Run sql/part-8d.sql first.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+              <div class="row">
+{% if photos %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <tbody>
+{% for p in photos %}
+                    <tr>
+                      <td style="width: 220px;"><a href="{{ p.image_path }}" target="_blank" rel="noopener"><img src="{{ p.image_thumb ?: p.image_path }}" alt="" width="200" loading="lazy"></a></td>
+                      <td>
+                        <strong><a href="/admin/places/{{ p.place_id }}/edit#gallery">{{ p.place_name }}</a></strong><br>
+                        {{ kinds[p.image_kind] ?? p.image_kind }}{% if p.image_caption %}: {{ p.image_caption }}{% endif %}<br>
+                        <small>From {{ p.user_username ?: 'a former member' }}, {{ p.image_created|date('j M Y, g:ia') }}</small>
+                      </td>
+                      <td style="white-space: nowrap;">
+                        <form method="post" action="/admin/photos/{{ p.image_id }}/action" style="margin: 0;"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="action" value="publish">Publish</button> <button type="submit" name="action" value="hide">Hide</button> <button type="submit" name="action" value="delete" onclick="return confirm('Delete this photo permanently?');">Delete</button></form>
+                      </td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No photos waiting.</p>
+{% endif %}
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}
