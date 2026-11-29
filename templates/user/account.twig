@@ -184,7 +184,7 @@
                 <div class="form-section">
 
                   <div class="form-section_title">Email Address</div>
-                  <form action="/account/email/" method="post" class="form-section_fields">
+                  <form action="/account/email/" method="post" class="form-section_fields">{{ csrf_field() }}
 {% if toast.section == 'email' %}
 
                     <div class="form-group toast toast-{{ toast.type }}">
@@ -230,7 +230,7 @@
                 <div class="form-section">
 
                   <div class="form-section_title">Password</div>
-                  <form action="/account/password/" method="post" class="form-section_fields">
+                  <form action="/account/password/" method="post" class="form-section_fields">{{ csrf_field() }}
 {% if toast.section == 'password' %}
 
                     <div class="form-group toast toast-{{ toast.type }}">
@@ -283,7 +283,7 @@
                   <div class="account-delete">
 
                     <div class="form-section_title">Delete Account</div>
-                    <form action="/account/delete/" method="post" class="form-section_fields">
+                    <form action="/account/delete/" method="post" class="form-section_fields">{{ csrf_field() }}
 {% if toast.section == 'delete' %}
 
                       <div class="form-group toast toast-{{ toast.type }}">

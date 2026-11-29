@@ -370,9 +370,9 @@
               <div class="row">
 
 {% if item %}
-                <form action="/admin/places/{{ item.place_id }}/edit" method="post">
+                <form action="/admin/places/{{ item.place_id }}/edit" method="post">{{ csrf_field() }}
 {% else %}
-                <form action="/admin/places/add" method="post">
+                <form action="/admin/places/add" method="post">{{ csrf_field() }}
 {% endif %}
 
                   <div class="form-grid{% if form.error.place_listing %} has-error{% endif %}">
@@ -786,7 +786,7 @@
 
               <div class="row">
 
-                <form action="/admin/places/{{ item.place_id }}/delete" method="post" onsubmit="return confirm('Delete this place? This can\'t be undone.');">
+                <form action="/admin/places/{{ item.place_id }}/delete" method="post" onsubmit="return confirm('Delete this place? This can\'t be undone.');">{{ csrf_field() }}
 {% if menu_count > 0 %}
                   <p>This place has {{ menu_count }} menu{{ menu_count == 1 ? '' : 's' }}, so it can't be deleted. Set the listing to Hidden to take it off the site.</p>
                   <button type="submit" disabled>Delete place</button>

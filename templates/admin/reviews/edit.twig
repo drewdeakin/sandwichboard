@@ -51,7 +51,7 @@
 {% endif %}
               <div class="row">
 
-                <form action="/admin/reviews/{{ review.review_id }}/edit" method="post" id="review-form">
+                <form action="/admin/reviews/{{ review.review_id }}/edit" method="post" id="review-form">{{ csrf_field() }}
 
                   <div class="form-grid{% if form.error.place_id %} has-error{% endif %}">
                     <label class="form-label" for="review_place_text">Place</label>
@@ -160,7 +160,7 @@
 
                 </form>
 {% if review %}
-                <form action="/admin/reviews/{{ review.review_id }}/delete" method="post" onsubmit="return confirm('Delete this permanently?');">
+                <form action="/admin/reviews/{{ review.review_id }}/delete" method="post" onsubmit="return confirm('Delete this permanently?');">{{ csrf_field() }}
                   <p><button type="submit">Delete</button></p>
                 </form>
 {% endif %}

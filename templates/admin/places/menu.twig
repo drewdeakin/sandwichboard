@@ -82,9 +82,9 @@
               <div class="row">
 
 {% if menu %}
-                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}" method="post" id="menu-form">
+                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}" method="post" id="menu-form">{{ csrf_field() }}
 {% else %}
-                <form action="/admin/places/{{ place.place_id }}/menus/add" method="post" id="menu-form">
+                <form action="/admin/places/{{ place.place_id }}/menus/add" method="post" id="menu-form">{{ csrf_field() }}
 {% endif %}
 
                   <div class="form-grid{% if form.error.menu_name %} has-error{% endif %}">
@@ -162,7 +162,7 @@
 
               <div class="row">
 
-                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}/delete" method="post" onsubmit="return confirm('Delete this menu and everything on it? This can\'t be undone.');">
+                <form action="/admin/places/{{ place.place_id }}/menus/{{ menu.menu_id }}/delete" method="post" onsubmit="return confirm('Delete this menu and everything on it? This can\'t be undone.');">{{ csrf_field() }}
                   <button type="submit">Delete menu</button>
                 </form>
 
