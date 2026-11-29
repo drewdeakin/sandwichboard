@@ -1,0 +1,69 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': board.board_name ~ ' – Forum – ' ~ site.title, 'description': board.board_description } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/forum/">Forum</a></li>
+                    <li><span>{{ board.board_name }}</span></li>
+                  </ul>
+
+                  <h1>{{ board.board_name }}</h1>
+{% if board.board_description %}
+                  <p>{{ board.board_description }}</p>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if notice %}
+              <div class="row">
+
+                <div class="toast toast-{{ notice.type }}">
+                  <div class="toast-content">
+                    <p>{{ notice.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+{% if can_post %}
+                <p><a class="btn" href="/forum/{{ board.board_slug }}/new/">Start a thread &rarr;</a></p>
+{% elseif board.board_status != 'open' %}
+                <p class="form-input-hint" style="display: block;">This board is read only.</p>
+{% elseif why %}
+                <p class="form-input-hint" style="display: block;">{{ why }}{% if 'Log in' in why %} <a href="/login/">Log in</a>{% endif %}</p>
+{% endif %}
+{% if threads %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>Thread</th><th>Replies</th><th>Last post</th></tr>
+                  </thead>
+                  <tbody>
+{% for t in threads %}
+                    <tr>
+                      <td>{% if t.thread_pinned %}<small>Pinned</small> {% endif %}<a href="/forum/thread/{{ t.thread_id }}/"><strong>{{ t.thread_title }}</strong></a>{% if t.thread_locked %} <small>(closed)</small>{% endif %}<br><small>by {{ t.author }}, {{ t.thread_created|date('j M Y') }}</small></td>
+                      <td>{{ t.replies }}</td>
+                      <td>{{ t.thread_last_post|date('j M Y') }}</td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No threads yet. Be the first.</p>
+{% endif %}
+{% include "forum/pager.twig" %}
+              </div>
+
+            </section>
+
+{% endblock %}
