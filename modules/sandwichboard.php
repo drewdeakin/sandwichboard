@@ -1,8 +1,5 @@
 <?php
 
-  // Every form on this site carries a CSRF token (csrf_field() in the templates), so the core can insist on it
-  if( function_exists( 'csrf_enforce' ) ): csrf_enforce( true ); endif;
-
   $sitemap['sandwichboard'] = [
     'title' => 'Explore',
     'children' => [
