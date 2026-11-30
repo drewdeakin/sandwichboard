@@ -148,7 +148,7 @@
   // ===========================================================================
   // Rate limiting
   // ===========================================================================
-  // Attempts are rows in rate_hit (sql/security-hardening.sql). If the table isn't there the limits quietly switch
+  // Attempts are rows in the rate_hit table. If the table isn't there the limits quietly switch
   // off rather than locking anyone out.
 
   function rate_key( string $value ) {

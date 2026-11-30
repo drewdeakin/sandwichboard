@@ -893,6 +893,9 @@
   $router->before( 'GET|POST', '/admin/waitlist.*', $place_guard );
   $router->before( 'GET|POST', '/admin/invites.*', $place_guard );
 
+  schema_guard( '/admin/waitlist.*', 'invites', true );
+  schema_guard( '/admin/invites.*', 'invites', true );
+
   function admin_back( string $default, string $type, string $message ) {
 
     flash_set( $type, $message );

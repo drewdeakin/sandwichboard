@@ -3,7 +3,8 @@
   /**
   * A basic forum: boards, threads, replies, reports, and moderation.
   *
-  * Loaded from the end of modules/sandwichboard.php. Needs sql/forum.sql.
+  * Loaded from the end of modules/sandwichboard.php. Its tables are listed in schema.php (the 'forum' feature);
+  * until they exist every forum page says it isn't available yet.
   *
   * Members with a username can start threads and reply. A member's first few posts wait for approval; staff
   * posts never do. A post reported by enough different members is held for review. Authors can delete their own
@@ -211,6 +212,8 @@
   // ===========================================================================
   // Public pages
   // ===========================================================================
+
+  schema_guard( '/forum.*', 'forum', false );
 
   $router->mount( '/forum', function( ) use ( $router ) {
 
@@ -559,6 +562,8 @@
   ];
 
   $router->before( 'GET|POST', '/admin/forum.*', $place_guard );
+
+  schema_guard( '/admin/forum.*', 'forum', true );
 
   function forum_admin_back( string $type, string $message, string $default = '/admin/forum/' ) {
 

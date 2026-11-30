@@ -4278,6 +4278,7 @@
 
   // Registration modes, waitlist, invites and email (part 8c-2)
 
+  require __DIR__ . '/sandwichboard/schema.php';
   require __DIR__ . '/sandwichboard/invites.php';
   require __DIR__ . '/sandwichboard/notify.php';
   require __DIR__ . '/sandwichboard/forum.php';

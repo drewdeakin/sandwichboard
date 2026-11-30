@@ -7,7 +7,7 @@
   *   what is waiting and links to the right admin page. Needs "notifications": { "admin_email": "you@..." } in
   *   config.json; without it nothing is sent. At most 30 an hour, so a flood can't flood the inbox.
   * - Members: when a review, tip, photo or forum post of theirs is approved. On by default; each member can turn it
-  *   off under Account (user.user_notify_email, sql/gaps.sql). Set "notifications": { "members": false } to switch
+  *   off under Account (user.user_notify_email, the 'notifications' feature in schema.php). Set "notifications": { "members": false } to switch
   *   member emails off for everyone.
   *
   * Sending never stops or changes what the visitor was doing: every failure is swallowed.
@@ -118,7 +118,7 @@
 
     } catch( \Throwable $e ) {
 
-      // The column isn't there yet (sql/gaps.sql): everyone is on the default
+      // The column isn't there yet: everyone is on the default
       try { $row = $database->get( 'user', [ 'user_email', 'user_deleted' ], [ 'user_id' => $user_id ] ); } catch( \Throwable $e2 ) { return null; }
 
     }
@@ -230,7 +230,7 @@
   // The setting on the account page
   // ===========================================================================
 
-  // true / false for the signed-in member, or null if there's nothing to show (not signed in, or sql/gaps.sql not run)
+  // true / false for the signed-in member, or null if there's nothing to show (not signed in, or the column isn't there yet)
   function notify_preference( ) {
 
     global $database;

@@ -298,6 +298,8 @@
 
   $router->before( 'GET|POST', '/admin/draw.*', $place_guard );
 
+  schema_guard( '/admin/draw.*', 'rewards', true );
+
   $router->mount( '/admin/draw', function( ) use ( $router ) {
 
     $router->get( '/', function( ) {

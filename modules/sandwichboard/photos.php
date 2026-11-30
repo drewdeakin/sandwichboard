@@ -3,7 +3,7 @@
   /**
   * Part 8d: photos submitted by members.
   *
-  * Loaded from the end of modules/sandwichboard.php. Needs sql/part-8d.sql (the image_user_id column).
+  * Loaded from the end of modules/sandwichboard.php. Needs the image_user_id column (the 'photos' feature in schema.php).
   *
   * A member adds a photo from a place's page. It is re-encoded exactly like an admin upload (so metadata such as
   * GPS is stripped), saved as Pending with the member's username as the credit, and shows publicly once an admin
@@ -19,19 +19,7 @@
   // Is the image_user_id column there yet?
   function photo_ready( ) {
 
-    global $database;
-
-    try {
-
-      $database->has( 'place_image', [ 'image_user_id' => 0 ] );
-
-      return true;
-
-    } catch( \Throwable $e ) {
-
-      return false;
-
-    }
+    return schema_ready( 'photos' );
 
   }
 
@@ -293,6 +281,8 @@
   ];
 
   $router->before( 'GET|POST', '/admin/photos.*', $place_guard );
+
+  schema_guard( '/admin/photos.*', 'photos', true );
 
   $router->mount( '/admin/photos', function( ) use ( $router ) {
 
