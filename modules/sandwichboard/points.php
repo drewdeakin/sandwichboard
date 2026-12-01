@@ -438,10 +438,6 @@
   // Twig
   // ===========================================================================
 
-  if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addFunction' ) ):
-
-    $template->addFunction( new \Twig\TwigFunction( 'points_panel', function( ) { return points_panel( ); } ) );
-
-  endif;
+  site_twig( 'points_panel', function( ) { return points_panel( ); } );
 
   require __DIR__ . '/rewards.php';

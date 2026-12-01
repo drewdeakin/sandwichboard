@@ -1,15 +1,27 @@
 <?php
 
   /**
-  * A basic forum: boards, threads, replies, reports, and moderation.
+  * A basic forum: boards, threads, replies, reports, and moderation. Shared by every site: a site turns it on by
+  * listing "forum" in site.modules (or by requiring this file from its own module).
   *
-  * Loaded from the end of modules/sandwichboard.php. Its tables are listed in schema.php (the 'forum' feature);
-  * until they exist every forum page says it isn't available yet.
+  * Its tables are the 'forum' feature (sql/forum.sql); until they exist every forum page says it isn't available
+  * yet. It needs the usernames feature (modules/members.php), which it loads itself.
   *
   * Members with a username can start threads and reply. A member's first few posts wait for approval; staff
   * posts never do. A post reported by enough different members is held for review. Authors can delete their own
   * posts; staff can hide, restore, delete, lock and pin.
   */
+
+  require_once dirname( __DIR__ ) . '/lib/site.php';
+  require_once dirname( __DIR__ ) . '/lib/schema.php';
+  require_once dirname( __DIR__ ) . '/lib/notify.php';
+  require_once __DIR__ . '/members.php';
+
+  schema_register( 'forum', [ 'label' => 'Forum', 'sql' => 'sql/forum.sql', 'needs' => [ 'forum_board' => [ ], 'forum_thread' => [ ], 'forum_post' => [ ], 'forum_report' => [ ] ] ] );
+
+  notify_waiting_source( 'forum posts', 'forum_post', 'post_status', '/admin/forum/' );
+
+  $sitemap['forum'] = [ 'title' => 'Forum', 'url' => '/forum/', 'priority' => 0.4, 'freq' => 'daily' ];
 
   // ===========================================================================
   // Settings and small helpers
@@ -561,7 +573,7 @@
     'stat' => 'waiting',
   ];
 
-  $router->before( 'GET|POST', '/admin/forum.*', $place_guard );
+  $router->before( 'GET|POST', '/admin/forum.*', 'admin_guard' );
 
   schema_guard( '/admin/forum.*', 'forum', true );
 
@@ -727,3 +739,28 @@
     $template->addFunction( new \Twig\TwigFunction( 'forum_staff', function( ) { return forum_is_staff( ); } ) );
 
   endif;
+
+  // Called after a post's status may have changed; emails the author only when it has just become published
+  function notify_forum_published( int $post_id, ?string $old_status ) {
+
+    global $database;
+
+    try {
+
+      $post = $database->get( 'forum_post', [ 'post_id', 'user_id', 'thread_id', 'post_first', 'post_status' ], [ 'post_id' => $post_id ] );
+
+      if( !$post || $post['post_status'] !== 'published' || $old_status === 'published' ) return false;
+
+      $thread = $database->get( 'forum_thread', [ 'thread_title' ], [ 'thread_id' => $post['thread_id'] ] );
+
+      return notify_member( (int) $post['user_id'], 'Your ' . ( $post['post_first'] ? 'thread' : 'reply' ) . ' is live', 'Your ' . ( $post['post_first'] ? 'thread' : 'reply in' ) . ' "' . ( $thread['thread_title'] ?? 'the forum' ) . '" has been approved and is now on the forum.', '/forum/thread/' . (int) $post['thread_id'] . '/#post-' . $post_id );
+
+    } catch( \Throwable $e ) {
+
+      return false;
+
+    }
+
+  }
+
+?>

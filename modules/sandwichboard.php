@@ -1,10 +1,19 @@
 <?php
 
+  // The shared layer: helpers, database checks and email (lib/), then the shared modules this site uses.
+  // Each file is loaded once, so it doesn't matter whether public/index.php or the site.modules list got there first.
+  require_once dirname( __DIR__ ) . '/lib/site.php';
+  require_once dirname( __DIR__ ) . '/lib/schema.php';
+  require_once dirname( __DIR__ ) . '/lib/notify.php';
+
+  site_feature( 'invites' );
+  site_feature( 'points' );
+  site_feature( 'reviews' );
+
   $sitemap['sandwichboard'] = [
     'title' => 'Explore',
     'children' => [
       [ 'title' => 'Auckland', 'url' => '/auckland', 'priority' => 0.8, 'freq' => 'weekly' ],
-      [ 'title' => 'Forum', 'url' => '/forum/', 'priority' => 0.4, 'freq' => 'daily' ],
     ],
   ];
 
@@ -1768,60 +1777,6 @@
 
   }
 
-  // The signed-in account, or null. Deleted accounts count as signed out.
-  // username is null until they choose one (or if the username column isn't there yet).
-  function review_account( ) {
-
-    global $database;
-
-    if( !user( ) ) return null;
-
-    $id = current_user_id( );
-
-    if( !$id ) return null;
-
-    try {
-
-      $row = $database->get( 'user', [ 'user_id', 'user_created', 'user_deleted', 'user_username', 'user_username_changed' ], [ 'user_id' => $id ] );
-
-    } catch( \Throwable $e ) {
-
-      try {
-
-        $row = $database->get( 'user', [ 'user_id', 'user_created', 'user_deleted' ], [ 'user_id' => $id ] );
-
-      } catch( \Throwable $e2 ) {
-
-        return null;
-
-      }
-
-    }
-
-    if( !$row || !empty( $row['user_deleted'] ) ) return null;
-
-    return [ 'id' => (int) $row['user_id'], 'created' => (int) $row['user_created'], 'username' => ( $row['user_username'] ?? null ) ?: null, 'username_changed' => (int) ( $row['user_username_changed'] ?? 0 ) ];
-
-  }
-
-  function review_csrf( ) {
-
-    if( empty( $_SESSION['csrf'] ) ):
-
-      $_SESSION['csrf'] = bin2hex( random_bytes( 16 ) );
-
-    endif;
-
-    return $_SESSION['csrf'];
-
-  }
-
-  function review_csrf_ok( ) {
-
-    return !empty( $_SESSION['csrf'] ) && hash_equals( $_SESSION['csrf'], (string) ( $_POST['csrf'] ?? '' ) );
-
-  }
-
   // "/auckland/ponsonby/slug" for a published place, or null
   function review_place_path( int $place_id ) {
 
@@ -1836,115 +1791,6 @@
   }
 
   // What this account has already sent for a place, and the name it used last time
-  // ---------------------------------------------------------------------------
-  // Usernames
-  // ---------------------------------------------------------------------------
-  // A username is the public name shown on an account's reviews and tips. It is
-  // chosen on /account/username, and can be changed once every few weeks.
-
-  function username_rules( ) {
-
-    return [ 'min' => 3, 'max' => 20, 'change_days' => 30, 'reserved' => [ 'admin', 'administrator', 'moderator', 'mod', 'staff', 'support', 'help', 'sandwichboard', 'system', 'root', 'null', 'anonymous', 'guest', 'official', 'team', 'former member' ] ];
-
-  }
-
-  /**
-  * Checks a username. $user_id is the account asking for it (their own current name is fine).
-  * Returns [ $error_or_null, $clean_username ].
-  */
-  function username_validate( string $name, int $user_id ) {
-
-    global $database;
-
-    $rules = username_rules( );
-    $name = trim( $name );
-
-    if( !preg_match( '/^[A-Za-z0-9][A-Za-z0-9_-]*$/', $name ) ):
-
-      return [ 'Use letters, numbers, underscores and hyphens, starting with a letter or number.', $name ];
-
-    endif;
-
-    if( strlen( $name ) < $rules['min'] || strlen( $name ) > $rules['max'] ):
-
-      return [ 'Usernames are ' . $rules['min'] . ' to ' . $rules['max'] . ' characters.', $name ];
-
-    endif;
-
-    if( in_array( strtolower( $name ), $rules['reserved'], true ) ):
-
-      return [ 'That username isn\'t available.', $name ];
-
-    endif;
-
-    try {
-
-      // Case-insensitive whatever the column collation is
-      $taken = $database->query( 'SELECT 1 FROM <user> WHERE LOWER(<user_username>) = :name AND <user_id> != :id LIMIT 1', [ ':name' => strtolower( $name ), ':id' => $user_id ] )->fetchColumn( );
-
-    } catch( \Throwable $e ) {
-
-      return [ 'Usernames aren\'t available yet.', $name ];
-
-    }
-
-    if( $taken ): return [ 'That username is taken.', $name ]; endif;
-
-    return [ null, $name ];
-
-  }
-
-  // Seconds until this account may change its username again (0 = now). A first username is always free.
-  function username_wait( array $account ) {
-
-    $changed = (int) ( $account['username_changed'] ?? 0 );
-
-    if( empty( $account['username'] ) || !$changed ) return 0;
-
-    return max( 0, $changed + username_rules( )['change_days'] * 86400 - time( ) );
-
-  }
-
-  // The username form is a section on the normal account page (user/account.twig), like email and password
-  function username_render( array $account, array $form = [], array $toast = [] ) {
-
-    global $database, $template;
-
-    $row = $database->get( 'user', [ 'user_email(email)' ], [ 'user_id' => $account['id'] ] );
-
-    echo $template->render( 'user/account.twig', [
-      'account' => [ 'email' => $row['email'] ?? '' ],
-      'form' => $form,
-      'toast' => $toast ? $toast + [ 'section' => 'username' ] : [],
-    ] );
-
-  }
-
-  // Extra columns the core delete-account route should clear (index.php calls this when it exists),
-  // so a deleted member's username becomes free again.
-  function account_delete_fields( ) {
-
-    return [ 'user_username' => null ];
-
-  }
-
-  // Lets user/account.twig show the section and fill it in. Other sites that share the
-  // template never define these, so the section stays hidden there.
-  if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addGlobal' ) ):
-
-    $template->addGlobal( 'features', [ 'usernames' => true, 'invites' => true, 'points' => true ] );
-
-  endif;
-
-  if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addFunction' ) ):
-
-    $template->addFunction( new \Twig\TwigFunction( 'current_username', function( ) { $account = review_account( ); return $account['username'] ?? null; } ) );
-    $template->addFunction( new \Twig\TwigFunction( 'username_wait_days', function( ) { $account = review_account( ); return $account ? (int) ceil( username_wait( $account ) / 86400 ) : 0; } ) );
-    $template->addFunction( new \Twig\TwigFunction( 'username_rules', function( ) { return username_rules( ); } ) );
-    $template->addFunction( new \Twig\TwigFunction( 'account_csrf', function( ) { return review_csrf( ); } ) );
-
-  endif;
-
   function review_my_feedback( int $place_id, int $user_id ) {
 
     global $database;
@@ -3397,88 +3243,6 @@
 
   });
 
-  // Account: username -----------------------------------------------------------
-
-  $router->get( '/account/username', function( ) {
-
-    header( 'Location: /account/#username' );
-
-  });
-
-  $router->post( '/account/username', function( ) {
-
-    global $database;
-
-    $account = review_account( );
-
-    if( !$account ): header( 'Location: /login/' ); return; endif;
-
-    $name = trim( (string) ( $_POST['user_username'] ?? '' ) );
-
-    if( !review_csrf_ok( ) ):
-
-      username_render( $account, [ 'value' => $_POST ], [ 'type' => 'error', 'message' => 'Your session expired. Please try again.' ] );
-
-      return;
-
-    endif;
-
-    if( $account['username'] !== null && $account['username'] === $name ):
-
-      username_render( $account, [ 'value' => [ 'user_username' => $name ] ], [ 'type' => 'success', 'message' => 'Your username is unchanged.' ] );
-
-      return;
-
-    endif;
-
-    // Only the capital letters differ: allowed without using up the wait
-    $recase_only = $account['username'] !== null && strcasecmp( $account['username'], $name ) === 0;
-
-    if( !$recase_only && username_wait( $account ) > 0 ):
-
-      username_render( $account, [ 'value' => $_POST ], [ 'type' => 'error', 'message' => 'You can change your username again in ' . (int) ceil( username_wait( $account ) / 86400 ) . ' day(s).' ] );
-
-      return;
-
-    endif;
-
-    [ $error, $clean ] = username_validate( $name, $account['id'] );
-
-    if( $error ):
-
-      username_render( $account, [ 'value' => $_POST, 'error' => [ 'user_username' => [ $error ] ] ] );
-
-      return;
-
-    endif;
-
-    try {
-
-      $update = [ 'user_username' => $clean ];
-
-      if( !$recase_only ): $update['user_username_changed'] = time( ); endif;
-
-      $database->update( 'user', $update, [ 'user_id' => $account['id'] ] );
-
-    } catch( \Throwable $e ) {
-
-      // Two people racing for the same name end up here (unique key)
-      username_render( $account, [ 'value' => $_POST, 'error' => [ 'user_username' => [ 'That username is taken.' ] ] ] );
-
-      return;
-
-    }
-
-    if( !$recase_only && function_exists( 'account_log' ) ): account_log( (int) $account['id'], 'username_updated' ); endif;
-
-    $account['username'] = $clean;
-
-    if( !$recase_only ): $account['username_changed'] = time( ); endif;
-
-    username_render( $account, [ 'value' => [ 'user_username' => $clean ] ], [ 'type' => 'success', 'message' => 'Your username is now ' . $clean . '.' ] );
-
-  });
-
   // My reviews: see status, delete your own
   $router->get( '/account/reviews', function( ) {
 
@@ -4273,12 +4037,14 @@
 
   });
 
-  // Registration modes, waitlist, invites and email (part 8c-2)
+  // Shared modules this site uses, then its own: invites, notifications, photos and points
+
+  require_once __DIR__ . '/members.php';
+  require_once __DIR__ . '/forum.php';
 
   require __DIR__ . '/sandwichboard/schema.php';
   require __DIR__ . '/sandwichboard/invites.php';
   require __DIR__ . '/sandwichboard/notify.php';
-  require __DIR__ . '/sandwichboard/forum.php';
   require __DIR__ . '/sandwichboard/photos.php';
   require __DIR__ . '/sandwichboard/points.php';
 

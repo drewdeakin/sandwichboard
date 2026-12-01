@@ -42,9 +42,7 @@
               </div>
 {% else %}
               <form action="/register/" method="post" class="row">
-{% if csrf is defined %}
-                <input type="hidden" name="csrf" value="{{ csrf }}">
-{% endif %}
+                {{ csrf_field() }}
 {% if registration is defined and (registration.mode == 'invite' or registration.invite_code) %}
 
                 <div class="form-group{% if form.error.invite_code %} has-error{% endif %}">
@@ -73,7 +71,7 @@
 {% if form.error.user_username %}
                   <p class="form-input-hint">{{ form.error.user_username.0 }}</p>
 {% else %}
-                  <p class="form-input-hint">Shown with your reviews and tips. {{ username_rules().min }} to {{ username_rules().max }} characters: letters, numbers, underscores and hyphens.</p>
+                  <p class="form-input-hint">Shown with what you post. {{ username_rules().min }} to {{ username_rules().max }} characters: letters, numbers, underscores and hyphens.</p>
 {% endif %}
                 </div>
 {% endif %}

@@ -62,6 +62,13 @@
 
   require dirname( __DIR__, 1 ) . '/lib/security.php';
 
+  // Helpers, database checks and email that every site shares
+  // (Each module also requires what it uses, once, so load order never matters)
+
+  require_once dirname( __DIR__, 1 ) . '/lib/site.php';
+  require_once dirname( __DIR__, 1 ) . '/lib/schema.php';
+  require_once dirname( __DIR__, 1 ) . '/lib/notify.php';
+
   $router->set404( function( ) {
 
     header( $_SERVER['SERVER_PROTOCOL'] . ' 404 Not Found' );
@@ -532,11 +539,22 @@
 
     if( file_exists( $module_file ) ):
 
-      require $module_file;
+      require_once $module_file;
 
     endif;
 
   }
+
+  // Manage > Setup goes last on the dashboard, after whatever the modules added
+  if( isset( $manage['setup'] ) ):
+
+    $setup_tile = $manage['setup'];
+
+    unset( $manage['setup'] );
+
+    $manage['setup'] = $setup_tile;
+
+  endif;
 
   // Account
 
@@ -1169,6 +1187,15 @@
 
     		global $config, $database, $template;
 
+    		// Sign-up attempts per address, always on
+    		if( function_exists( 'rate_allow' ) && !rate_allow( 'register_ip', client_ip( ), 20, 3600 ) ):
+
+    			echo $template->render( 'user/register.twig', [ 'toast' => [ 'type' => 'error', 'message' => 'Too many attempts from this address. Please try again later.' ] ] );
+
+    			return;
+
+    		endif;
+
     		if( empty( $_POST['user_name'] ) ):
 
     			$_POST['user_name'] = '';
@@ -1205,26 +1232,68 @@
 
     			}, 'user_email' )->message( 'An account with that email address exists. Would you like to <a href=\'/login/\'>log in</a>?' );
 
-    		$validator->rule( 'lengthMin', 'user_password', 6);
+    		$validator->rule( 'lengthMin', 'user_password', password_min_length( ) );
+
+    		$validator->rule( 'lengthMax', 'user_password', 72 );
 
     		$validator->labels([
     			'user_email' => 'Email Address',
     			'user_password' => 'Password',
     		]);
 
-    		if( $validator->validate( ) ):
+    		// Sites with usernames (modules/members.php) ask for one at sign-up
+    		$username = null;
+    		$username_error = null;
+
+    		if( function_exists( 'username_validate' ) && function_exists( 'site_has_feature' ) && site_has_feature( 'usernames' ) ):
+
+    			$username_input = trim( (string) ( $_POST['user_username'] ?? '' ) );
+
+    			if( $username_input === '' ):
+
+    				$username_error = 'Choose a username.';
+
+    			else:
+
+    				[ $username_error, $username ] = username_validate( $username_input, 0 );
+
+    			endif;
+
+    		endif;
+
+    		$valid = $validator->validate( );
+    		$errors = $validator->errors( );
+
+    		if( $username_error ): $errors['user_username'] = [ $username_error ]; $valid = false; endif;
+
+    		if( $valid ):
 
     			$user_key = generate_key( );
 
-    			$database->insert( 'user', [
-    				'user_key' => $user_key,
-    				'user_email' => $_POST['user_email'],
-    				'user_password' => password_hash( $_POST['user_password'], PASSWORD_DEFAULT, ),
-    				'user_created' => time( ),
-    				'user_updated' => time( ),
-    			]);
+    			try {
+
+    				$database->insert( 'user', [
+    					'user_key' => $user_key,
+    					'user_email' => $_POST['user_email'],
+    					'user_password' => password_hash( $_POST['user_password'], PASSWORD_DEFAULT, ),
+    					'user_created' => time( ),
+    					'user_updated' => time( ),
+    				] + ( $username !== null ? [ 'user_username' => $username ] : [ ] ) );
+
+    			} catch( \Throwable $e ) {
+
+    				// Two people racing for the same email address or username
+    				echo $template->render( 'user/register.twig', [
+    					'form' => [ 'error' => [ 'user_email' => [ 'That email address or username was just taken. Please check and try again.' ] ], 'value' => $_POST ],
+    				]);
+
+    				return;
+
+    			}
 
     			$user_id = $database->id( );
+
+    			account_log( (int) $user_id, 'account_registered' );
 
     			$session_key = generate_key( );
 
@@ -1243,7 +1312,7 @@
 
     			echo $template->render( 'user/register.twig', [
     				'form' => [
-    					'error' => $validator->errors( ),
+    					'error' => $errors,
     					'value' => $_POST,
     				],
     			]);
