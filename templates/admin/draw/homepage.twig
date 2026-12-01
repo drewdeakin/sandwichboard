@@ -1,0 +1,118 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Monthly draw</span></li>
+                  </ul>
+
+                  <h1>Monthly draw</h1>
+                  <p><a href="/admin/points/">Points</a></p>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if missing_table %}
+              <div class="row">
+
+                <div class="toast toast-error">
+                  <div class="toast-content">
+                    <p>The draw table isn't there yet. Run sql/part-9a.sql and sql/part-9b.sql first.</p>
+                  </div>
+                </div>
+
+              </div>
+{% else %}
+              <div class="row">
+
+                <p class="form-input-hint" style="display: block;">Every point a member earns in the month is one entry. Hidden or deleted contributions don't count, and neither do deleted accounts.</p>
+
+                <form method="get" action="/admin/draw/" class="place-filters">
+                  <select class="form-input" name="month" aria-label="Month" onchange="this.form.submit()">
+{% for m in months %}
+                    <option value="{{ m.month }}"{% if m.month == month %} selected{% endif %}>{{ m.label }}</option>
+{% endfor %}
+                  </select>
+                  <noscript><button type="submit">Show</button></noscript>
+                </form>
+
+                <h2>{{ month_label }}</h2>
+{% if is_current %}
+                <p class="form-input-hint" style="display: block;">This month is still running, so entries can change. Best to draw after it ends.</p>
+{% endif %}
+
+                <form method="post" action="/admin/draw/prize/" class="place-filters">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="month" value="{{ month }}">
+                  <input class="form-input" type="text" name="prize" value="{{ draw.draw_prize ?? '' }}" maxlength="200" placeholder="Prize (shown to members)" aria-label="Prize" style="min-width: 20rem;">
+                  <button type="submit">Save prize</button>
+                </form>
+{% if draw and draw.draw_winner_user_id %}
+
+                <p><strong>Winner: {{ draw.winner ?: 'Former member' }}</strong>{% if winner_ok %} ({{ draw.winner_email }}){% endif %}, with {{ draw.draw_winner_entries }} of {{ draw.draw_total_entries }} entries, drawn {{ draw.draw_drawn_at|date('j M Y g:ia') }}.{% if not winner_ok %} This account has since been deleted: draw again.{% endif %}</p>
+                <form method="post" action="/admin/draw/draw/" class="place-filters" onsubmit="return confirm('Pick a different winner? The current winner is replaced.');">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="month" value="{{ month }}">
+                  <input type="hidden" name="redraw" value="1">
+                  <button type="submit">Draw again</button>
+                </form>
+{% elseif entrants %}
+
+                <form method="post" action="/admin/draw/draw/" class="place-filters">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="month" value="{{ month }}">
+                  <button type="submit">Draw a winner</button>
+                </form>
+{% endif %}
+
+                <h3>Entrants ({{ entrants|length }}, {{ total }} entries)</h3>
+{% if entrants %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <thead>
+                    <tr><th>Member</th><th>Entries</th><th>Chance</th></tr>
+                  </thead>
+                  <tbody>
+{% for e in entrants %}
+                    <tr><td><a href="/admin/points/?q={{ e.username|url_encode }}">{{ e.username }}</a></td><td>{{ e.entries }}</td><td>{{ e.share }}%</td></tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>No entries yet this month.</p>
+{% endif %}
+{% if history %}
+
+                <h2>Past winners</h2>
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <tbody>
+{% for h in history %}
+                    <tr><td>{{ h.draw_month }}</td><td>{{ h.winner ?: 'Former member' }}</td><td>{{ h.draw_prize }}</td></tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% endif %}
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}

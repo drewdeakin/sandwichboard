@@ -1712,9 +1712,13 @@
 
     $out = [ 'reviews' => [], 'tips' => [] ];
 
+    // Level names for the authors (part 9b); none if that isn't installed yet
+    $levels = function_exists( 'points_level_names' ) ? points_level_names( array_column( $rows, 'user_id' ) ) : [ ];
+
     foreach( $rows as $r ):
 
       $r['author'] = ( empty( $r['user_deleted'] ) && !empty( $r['user_username'] ) ) ? $r['user_username'] : 'Former member';
+      $r['author_level'] = ( $r['author'] !== 'Former member' && !empty( $r['user_id'] ) ) ? ( $levels[ (int) $r['user_id'] ] ?? null ) : null;
 
       unset( $r['user_username'], $r['user_deleted'] );
 

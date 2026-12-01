@@ -156,8 +156,29 @@
 
                     <div class="form-group markdown">
                       <p><strong>{{ points.total }} point{{ points.total == 1 ? '' : 's' }}</strong>, {{ points.month_points }} earned in {{ points.month_label }}.</p>
+{% if points.level is defined %}
+                      <p>Level: <strong>{{ points.level.name }}</strong>{% if points.level.next_name %}. {{ points.level.to_next }} more point{{ points.level.to_next == 1 ? '' : 's' }} to {{ points.level.next_name }}.{% else %}. You're at the top.{% endif %}</p>
+                      <progress value="{{ points.level.percent }}" max="100" style="width: 100%;" aria-label="Progress to the next level"></progress>
+{% endif %}
                       <p>You earn points when what you add is published:{% for e in points.earn %} {{ e.what|lower }} {{ e.points }}{{ loop.last ? '.' : ',' }}{% endfor %}</p>
                     </div>
+{% if points.draw is defined %}
+
+                    <div class="form-group markdown">
+                      <p><strong>Monthly draw.</strong> Every point you earn in {{ points.draw.month_label }} is an entry; the draw is after {{ points.draw.ends }}. You have {{ points.month_points }} {{ points.month_points == 1 ? 'entry' : 'entries' }}.{% if points.draw.prize %} Prize: {{ points.draw.prize }}.{% endif %}{% if points.draw.last_winner %} Last winner ({{ points.draw.last_winner.month }}): {{ points.draw.last_winner.name }}.{% endif %}</p>
+                    </div>
+{% endif %}
+{% if points.badges is defined %}
+
+                    <div class="form-group">
+                      <label class="form-label">Badges</label>
+                      <ul style="list-style: none; margin: 0; padding: 0;">
+{% for b in points.badges %}
+                        <li style="margin-bottom: 0.5rem;{% if not b.earned %} opacity: 0.6;{% endif %}"><strong>{{ b.name }}</strong>{% if b.earned %} &mdash; earned {{ b.earned_on|date('j M Y') }}{% else %} &mdash; {{ b.have }} of {{ b.need }}{% endif %}<br><small>{{ b.how }}</small></li>
+{% endfor %}
+                      </ul>
+                    </div>
+{% endif %}
 {% if points.recent %}
 
                     <div class="form-group">
