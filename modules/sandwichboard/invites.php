@@ -604,6 +604,17 @@
 
     if( $mode === 'closed' ): register_render( [ ], [ ] ); return; endif;
 
+    // Every attempt counts, which also stops anyone guessing invite codes
+    if( function_exists( 'rate_allow' ) && !rate_allow( 'register_ip', client_ip( ), 20, 3600 ) ):
+
+      rate_limit_reject( );
+
+      register_render( [ ], [ 'type' => 'error', 'message' => 'Too many attempts from this address. Please try again later.' ], [ 'invite_code' => trim( (string) ( $_POST['invite_code'] ?? '' ) ) ] );
+
+      return;
+
+    endif;
+
     $email = trim( (string) ( $_POST['user_email'] ?? '' ) );
     $name = trim( (string) ( $_POST['user_username'] ?? '' ) );
     $password = (string) ( $_POST['user_password'] ?? '' );
@@ -834,7 +845,7 @@
 
     if( $errors ): waitlist_render( [ 'value' => $value, 'error' => $errors ] ); return; endif;
 
-    $ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
+    $ip = function_exists( 'client_ip' ) ? client_ip( ) : (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
 
     if( $ip !== '' && (int) $database->count( 'waitlist', [ 'waitlist_ip' => $ip, 'waitlist_created[>]' => time( ) - 3600 ] ) >= 5 ):
 

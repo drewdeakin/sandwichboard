@@ -1,0 +1,11 @@
+{% if pager.total_pages > 1 %}
+                <div class="pagination">
+{% if pager.prev %}
+                  <a href="{{ pager.prev }}">Previous</a>
+{% endif %}
+                  <span>Page {{ pager.page }} of {{ pager.total_pages }}</span>
+{% if pager.next %}
+                  <a href="{{ pager.next }}">Next</a>
+{% endif %}
+                </div>
+{% endif %}

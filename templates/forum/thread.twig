@@ -1,0 +1,103 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': thread.thread_title ~ ' – ' ~ thread.board_name ~ ' – ' ~ site.title, 'robots': thread.thread_status == 'published' ? 'index, follow' : 'noindex' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/forum/">Forum</a></li>
+                    <li><a href="/forum/{{ thread.board_slug }}/">{{ thread.board_name }}</a></li>
+                    <li><span>{{ thread.thread_title }}</span></li>
+                  </ul>
+
+                  <h1>{{ thread.thread_title }}</h1>
+{% if thread.thread_status != 'published' %}
+                  <p><strong>{{ thread.thread_status == 'pending' ? 'Waiting for approval' : 'Hidden' }}</strong>: only you{% if staff %} and moderators{% endif %} can see this.</p>
+{% endif %}
+{% if thread.thread_locked %}
+                  <p><small>This thread is closed to replies.</small></p>
+{% endif %}
+{% if staff %}
+                  <form method="post" action="/admin/forum/thread/{{ thread.thread_id }}/flag" class="place-filters">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <button type="submit" name="flag" value="lock">{{ thread.thread_locked ? 'Unlock' : 'Lock' }}</button>
+                    <button type="submit" name="flag" value="pin">{{ thread.thread_pinned ? 'Unpin' : 'Pin' }}</button>
+                  </form>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if notice %}
+              <div class="row">
+
+                <div class="toast toast-{{ notice.type }}">
+                  <div class="toast-content">
+                    <p>{{ notice.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+{% for p in posts %}
+
+                <article id="post-{{ p.post_id }}" style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #eee;">
+                  <p><strong>{{ p.author }}</strong>{% if p.author_level %} <small>{{ p.author_level }}</small>{% endif %} <small>{{ p.post_created|date('j M Y, g:ia') }}{% if p.post_status != 'published' %} &middot; {{ p.post_status == 'pending' ? 'waiting for approval' : 'hidden' }}{% endif %}</small></p>
+                  <div>{{ p.post_body|nl2br }}</div>
+                  <div class="place-filters" style="margin-top: 0.5rem;">
+{% if p.mine and p.post_status != 'deleted' %}
+                    <form method="post" action="/forum/post/{{ p.post_id }}/delete" onsubmit="return confirm('Delete this post?');" style="margin: 0;"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Delete</button></form>
+{% elseif p.post_status == 'published' and why is null %}
+{% if p.post_id in reported %}
+                    <small>Reported</small>
+{% else %}
+                    <form method="post" action="/forum/post/{{ p.post_id }}/report" onsubmit="return confirm('Report this post to the moderators?');" style="margin: 0;"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Report</button></form>
+{% endif %}
+{% endif %}
+{% if staff %}
+{% for action, label in { 'publish': 'Publish', 'hide': 'Hide', 'delete': 'Delete' } %}
+{% if not (action == 'publish' and p.post_status == 'published') and not (action == 'hide' and p.post_status == 'hidden') %}
+                    <form method="post" action="/admin/forum/post/{{ p.post_id }}/status" style="margin: 0;"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return" value="/forum/thread/{{ thread.thread_id }}/"><button type="submit" name="action" value="{{ action }}">{{ label }}</button></form>
+{% endif %}
+{% endfor %}
+{% endif %}
+                  </div>
+                </article>
+{% endfor %}
+{% include "forum/pager.twig" %}
+              </div>
+
+              <div class="row" id="reply">
+{% if can_reply %}
+                <form action="/forum/thread/{{ thread.thread_id }}/reply" method="post">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+                  <div class="form-group{% if form.error.post_body %} has-error{% endif %}">
+                    <label class="form-label" for="post_body">Reply</label>
+                    <textarea class="form-input" name="post_body" id="post_body" rows="5" maxlength="{{ limits.body_max }}" required>{{ form.post_body ?? '' }}</textarea>
+{% if form.error.post_body %}
+                    <p class="form-input-hint">{{ form.error.post_body.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group">
+                    <button class="btn">Post reply &rarr;</button>
+                  </div>
+
+                </form>
+{% elseif why %}
+                <p class="form-input-hint" style="display: block;">{{ why }}{% if 'Log in' in why %} <a href="/login/">Log in</a>{% endif %}</p>
+{% endif %}
+              </div>
+
+            </section>
+
+{% endblock %}

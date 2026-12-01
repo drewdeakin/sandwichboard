@@ -381,13 +381,19 @@
     var problems = [];   // upload errors, shown until dismissed
     var dragId = null;
 
+    // The page's CSRF token, sent with every POST
+    function csrfHeaders() {
+      var meta = document.querySelector('meta[name="csrf-token"]');
+      return { 'X-CSRF-Token': meta ? meta.content : '' };
+    }
+
     function post(path, data) {
       var body = new FormData();
       Object.keys(data).forEach(function (k) {
         if (Array.isArray(data[k])) data[k].forEach(function (v) { body.append(k + '[]', v); });
         else body.append(k, data[k]);
       });
-      return fetch(API + path, { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) {
+      return fetch(API + path, { method: 'POST', body: body, credentials: 'same-origin', headers: csrfHeaders() }).then(function (r) {
         return r.json().catch(function () { return { success: false, errors: { image: ['The server returned an unexpected response.'] } }; });
       }).catch(function () {
         return { success: false, errors: { image: ['Could not reach the server.'] } };
@@ -547,7 +553,7 @@
       var body = new FormData();
       body.append('item_id', placeId);
       body.append('image', file);
-      fetch(API + 'upload', { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) {
+      fetch(API + 'upload', { method: 'POST', body: body, credentials: 'same-origin', headers: csrfHeaders() }).then(function (r) {
         return r.json().catch(function () { return { success: false, errors: { image: ['The server returned an unexpected response.'] } }; });
       }).catch(function () {
         return { success: false, errors: { image: ['Could not reach the server.'] } };

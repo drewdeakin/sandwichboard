@@ -34,7 +34,7 @@
 
   </div>
 {% endif %}
-  <form action="/login/" method="post" class="row">
+  <form action="/login/" method="post" class="row">{{ csrf_field() }}
 
     <div class="form-group{% if form.error.user_email %} has-error{% endif %}">
       <label class="form-label" for="user_email">Email address</label>

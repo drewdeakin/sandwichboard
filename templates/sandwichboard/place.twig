@@ -223,7 +223,7 @@
 
                   <ul>
 {% for tip in tips %}
-                    <li>{{ tip.review_body }} <small>&mdash; {{ tip.author }}</small></li>
+                    <li>{{ tip.review_body }} <small>&mdash; {{ tip.author }}{% if tip.author_level %} ({{ tip.author_level }}){% endif %}</small></li>
 {% endfor %}
                   </ul>
 
@@ -380,7 +380,7 @@
 {% endif %}
 {% for review in reviews %}
                   <article class="place-review">
-                    <p class="place-review__head"><span aria-label="{{ review.review_rating }} out of 5 stars">{% for n in 1..5 %}{% if n <= review.review_rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span> <strong>{{ review.author }}</strong> <small>{{ review.review_created|date('j M Y') }}{% if review.review_visited_on %} &middot; visited {{ review.review_visited_on|date('F Y') }}{% endif %}</small></p>
+                    <p class="place-review__head"><span aria-label="{{ review.review_rating }} out of 5 stars">{% for n in 1..5 %}{% if n <= review.review_rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span> <strong>{{ review.author }}</strong>{% if review.author_level %} <small class="place-review__level">{{ review.author_level }}</small>{% endif %} <small>{{ review.review_created|date('j M Y') }}{% if review.review_visited_on %} &middot; visited {{ review.review_visited_on|date('F Y') }}{% endif %}</small></p>
 {% if review.review_body %}
                     <p>{{ review.review_body|nl2br }}</p>
 {% endif %}

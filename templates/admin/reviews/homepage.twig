@@ -108,10 +108,10 @@
                       <td>
                         <div class="rev-actions">
 {% if r.review_status != 'published' %}
-                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status"><input type="hidden" name="review_status" value="published"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Publish</button></form>
+                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status">{{ csrf_field() }}<input type="hidden" name="review_status" value="published"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Publish</button></form>
 {% endif %}
 {% if r.review_status != 'hidden' %}
-                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status"><input type="hidden" name="review_status" value="hidden"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Hide</button></form>
+                          <form method="post" action="/admin/reviews/{{ r.review_id }}/status">{{ csrf_field() }}<input type="hidden" name="review_status" value="hidden"><input type="hidden" name="return" value="{{ return }}"><button type="submit">Hide</button></form>
 {% endif %}
                           <a href="/admin/reviews/{{ r.review_id }}/edit">Edit</a>
                         </div>
@@ -137,7 +137,7 @@
 
                 <h2>Star ratings</h2>
                 <p class="form-input-hint" style="display: block;">Ratings are recalculated every night and whenever a review is published, hidden, edited or deleted here. A place shows stars once it has {{ params.min_reviews }} published star reviews. Newer reviews count for more (they lose half their weight every {{ params.half_life|round }} days), and every place starts from a neutral {{ params.baseline }} stars worth {{ params.prior|round }} reviews.</p>
-                <form method="post" action="/admin/reviews/recalculate"><button type="submit">Recalculate all now</button></form>
+                <form method="post" action="/admin/reviews/recalculate">{{ csrf_field() }}<button type="submit">Recalculate all now</button></form>
 
               </div>
 {% endif %}

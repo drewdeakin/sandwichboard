@@ -1,0 +1,60 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Start a thread – ' ~ board.board_name ~ ' – ' ~ site.title, 'robots': 'noindex, follow' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/forum/">Forum</a></li>
+                    <li><a href="/forum/{{ board.board_slug }}/">{{ board.board_name }}</a></li>
+                    <li><span>New thread</span></li>
+                  </ul>
+
+                  <h1>Start a thread</h1>
+{% if not live %}
+                  <p>Your first few posts are checked by a moderator before they appear.</p>
+{% endif %}
+
+                </div>
+
+              </div>
+
+              <div class="row">
+
+                <form action="/forum/{{ board.board_slug }}/new/" method="post">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+                  <div class="form-group{% if form.error.thread_title %} has-error{% endif %}">
+                    <label class="form-label" for="thread_title">Title</label>
+                    <input class="form-input" type="text" name="thread_title" id="thread_title" maxlength="{{ limits.title_max }}" value="{{ form.thread_title ?? '' }}" required>
+{% if form.error.thread_title %}
+                    <p class="form-input-hint">{{ form.error.thread_title.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.post_body %} has-error{% endif %}">
+                    <label class="form-label" for="post_body">Message</label>
+                    <textarea class="form-input" name="post_body" id="post_body" rows="8" maxlength="{{ limits.body_max }}" required>{{ form.post_body ?? '' }}</textarea>
+{% if form.error.post_body %}
+                    <p class="form-input-hint">{{ form.error.post_body.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group">
+                    <button class="btn">Post thread &rarr;</button>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </section>
+
+{% endblock %}

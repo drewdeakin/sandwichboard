@@ -127,6 +127,8 @@
 
       endif;
 
+      if( function_exists( 'badges_check' ) ): badges_check( $user_id ); endif;
+
       return true;
 
     } catch( \Throwable $e ) {
@@ -265,7 +267,16 @@
 
     endforeach;
 
-    return [
+    $extra = [ ];
+
+    // Levels, badges and the draw (part 9b); the section still works if their tables aren't there yet
+    if( function_exists( 'rewards_panel' ) ):
+
+      try { $extra = rewards_panel( $account['id'] ); } catch( \Throwable $e ) { $extra = [ ]; }
+
+    endif;
+
+    return $extra + [
       'total' => $total,
       'month_label' => points_month_label( $month ),
       'month_points' => points_month_total( $account['id'], $month ),
@@ -430,3 +441,5 @@
     $template->addFunction( new \Twig\TwigFunction( 'points_panel', function( ) { return points_panel( ); } ) );
 
   endif;
+
+  require __DIR__ . '/rewards.php';
