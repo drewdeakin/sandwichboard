@@ -231,6 +231,75 @@
 
               </div>
 {% endif %}
+{% set photo = photo_form(place.place_id) %}
+{% if photo %}
+              <div class="row">
+
+                <div class="place__feedback" id="add-photo">
+
+                  <h2>Add a photo</h2>
+{% if photo.notice %}
+                  <p class="place-notice place-notice--{{ photo.notice.type }}" role="status">{{ photo.notice.message }}</p>
+{% endif %}
+{% if not photo.account %}
+                  <p><a href="/login/">Log in</a> to share a photo of {{ place.place_name }}. Photos are checked before they appear.</p>
+{% elseif not photo.username %}
+                  <p>Choose a username so we can credit your photo, then come back here: <a href="/account/#username">Choose a username</a>.</p>
+{% else %}
+{% if photo.error.form %}
+                  <p class="place-notice place-notice--error" role="alert">{{ photo.error.form.0 }}</p>
+{% endif %}
+                  <form action="/place/{{ place.place_id }}/photo" method="post" enctype="multipart/form-data">
+
+                    <input type="hidden" name="csrf" value="{{ photo.csrf }}">
+
+                    <div class="form-group{% if photo.error.photo %} has-error{% endif %}">
+                      <label class="form-label" for="photo_file">Photo</label>
+                      <input class="form-input" type="file" name="photo" id="photo_file" accept="image/jpeg,image/png,image/webp" required>
+                      <p class="form-input-hint" style="display: block;">JPG, PNG or WebP, up to {{ photo.max_mb }}MB. Location details are removed from the file.</p>
+{% if photo.error.photo %}
+                      <p class="form-input-hint" style="display: block;">{{ photo.error.photo.0 }}</p>
+{% endif %}
+                    </div>
+
+                    <div class="form-group{% if photo.error.photo_kind %} has-error{% endif %}">
+                      <label class="form-label" for="photo_kind">What does it show?</label>
+                      <select class="form-input" name="photo_kind" id="photo_kind">
+{% for key, label in photo.kinds %}
+                        <option value="{{ key }}"{% if photo.value.photo_kind == key %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                      </select>
+{% if photo.error.photo_kind %}
+                      <p class="form-input-hint" style="display: block;">{{ photo.error.photo_kind.0 }}</p>
+{% endif %}
+                    </div>
+
+                    <div class="form-group{% if photo.error.photo_caption %} has-error{% endif %}">
+                      <label class="form-label" for="photo_caption">Caption (optional)</label>
+                      <input class="form-input" type="text" name="photo_caption" id="photo_caption" maxlength="{{ photo.limits.caption_max }}" value="{{ photo.value.photo_caption ?? '' }}">
+{% if photo.error.photo_caption %}
+                      <p class="form-input-hint" style="display: block;">{{ photo.error.photo_caption.0 }}</p>
+{% endif %}
+                    </div>
+
+                    <div class="form-group{% if photo.error.photo_rights %} has-error{% endif %}">
+                      <label><input type="checkbox" name="photo_rights" value="1"> I took this photo (or have permission to share it) and I'm happy for {{ site.name }} to show it with my username as the credit.</label>
+{% if photo.error.photo_rights %}
+                      <p class="form-input-hint" style="display: block;">{{ photo.error.photo_rights.0 }}</p>
+{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                      <button class="btn">Send photo &rarr;</button>
+                    </div>
+
+                  </form>
+{% endif %}
+
+                </div>
+
+              </div>
+{% endif %}
               <div class="row">
 
                 <div class="place__feedback" id="review-form">

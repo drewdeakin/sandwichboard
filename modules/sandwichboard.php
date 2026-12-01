@@ -3436,7 +3436,7 @@
     $notice = $_SESSION['review_notice'] ?? null;
     unset( $_SESSION['review_notice'] );
 
-    echo $template->render( 'account/reviews.twig', [ 'items' => review_account_list( $account['id'] ), 'notice' => $notice, 'csrf' => review_csrf( ), 'statuses' => review_statuses( ), 'types' => review_types( ) ] );
+    echo $template->render( 'account/reviews.twig', [ 'items' => review_account_list( $account['id'] ), 'photos' => function_exists( 'photo_my_list' ) ? photo_my_list( $account['id'] ) : [ ], 'photo_statuses' => place_image_statuses( ), 'notice' => $notice, 'csrf' => review_csrf( ), 'statuses' => review_statuses( ), 'types' => review_types( ) ] );
 
   });
 
@@ -3705,6 +3705,8 @@
 
         if( $changes ): $database->update( 'place_image', $changes, [ 'image_id' => $row['image_id'] ] ); endif;
 
+        if( isset( $changes['image_status'] ) && function_exists( 'points_sync_image' ) ): points_sync_image( (int) $row['image_id'] ); endif;
+
         echo json_encode( [ 'success' => true, 'image' => place_image_view( $database->get( 'place_image', '*', [ 'image_id' => $row['image_id'] ] ) ) ] );
 
       });
@@ -3775,6 +3777,8 @@
         $database->delete( 'place_image', [ 'image_id' => $row['image_id'] ] );
 
         place_image_unlink( (int) $row['place_id'], $row );
+
+        if( function_exists( 'points_sync_image' ) ): points_sync_image( (int) $row['image_id'] ); endif;
 
         echo json_encode( [ 'success' => true, 'id' => (int) $row['image_id'] ] );
 
@@ -4212,6 +4216,7 @@
   // Registration modes, waitlist, invites and email (part 8c-2)
 
   require __DIR__ . '/sandwichboard/invites.php';
+  require __DIR__ . '/sandwichboard/photos.php';
   require __DIR__ . '/sandwichboard/forum.php';
   require __DIR__ . '/sandwichboard/points.php';
 
