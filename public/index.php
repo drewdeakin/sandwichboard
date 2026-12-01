@@ -1,5 +1,8 @@
 <?php
 
+  // The session cookie: not readable by scripts, not sent on cross-site requests, HTTPS-only on HTTPS
+  session_set_cookie_params( [ 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] !== 'off' ] );
+
   session_start( );
 
   date_default_timezone_set( 'Pacific/Auckland' );
@@ -55,6 +58,10 @@
 
   $router = new \Bramus\Router\Router( );
 
+  // Visitor IP, CSRF, rate limits and safe cookies
+
+  require dirname( __DIR__, 1 ) . '/lib/security.php';
+
   $router->set404( function( ) {
 
     header( $_SERVER['SERVER_PROTOCOL'] . ' 404 Not Found' );
@@ -71,7 +78,7 @@
 
   	for( $i = 0; $i < $length; $i++ ):
 
-  		$string .= $characters[rand( 0, $charactersLength - 1 )];
+  		$string .= $characters[random_int( 0, $charactersLength - 1 )];
 
   	endfor;
 
@@ -105,8 +112,8 @@
     ] ) ):
 
     // Keep the cookies fresh
-    setcookie( 'user_key', $user_key, time( ) + 21600, '/' );
-    setcookie( 'session_key', $session_key, time( ) + 21600, '/' );
+    auth_cookie( 'user_key', $user_key, time( ) + 21600 );
+    auth_cookie( 'session_key', $session_key, time( ) + 21600 );
 
     $user = $database->get( 'user', [ "user_id(id)" ], [ "user_key" => $user_key ] );
 
@@ -535,7 +542,7 @@
 
   function reset_request_ip( ) {
 
-    return $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    return client_ip( );
 
   }
 
@@ -778,8 +785,8 @@
   			// Adjust "session" / "user_id" below to match your actual session table + column names
   			$database->delete( 'session', [ 'user_id' => $current['id'] ] );
 
-  			setcookie( 'user_key', '', time( ) - 3600, '/' );
-  			setcookie( 'session_key', '', time( ) - 3600, '/' );
+  			auth_cookie( 'user_key', '', time( ) - 3600, true );
+  			auth_cookie( 'session_key', '', time( ) - 3600, true );
 
   			header( 'Location: /' );
 
@@ -921,6 +928,25 @@
 
   		else:
 
+   			// Too many wrong passwords from this address, or against this account, in the last 15 minutes
+   			$login_ip = client_ip( );
+   			$login_email_key = rate_key( (string) ( $_POST['user_email'] ?? '' ) );
+
+   			if( rate_limited( 'login_ip', $login_ip, 20, 900 ) || rate_limited( 'login_email', $login_email_key, 8, 900 ) ):
+
+  				rate_limit_reject( );
+
+  				unset( $_POST['user_password'] );
+
+  				echo $template->render( 'user/login.twig', [
+   					'form' => [ 'value' => $_POST ],
+   					'toast' => [ 'type' => 'warning', 'message' => 'Too many attempts. Please wait a few minutes and try again.' ],
+  				]);
+
+  				return;
+
+   			endif;
+
    			$validator = new Valitron\Validator( $_POST);
 
    			$validator->rule( 'required', [ 'user_email', 'user_password' ] );
@@ -944,8 +970,11 @@
 
   						$session_key = generate_key( );
 
-  						setcookie( 'user_key', $user['key'], time( ) + 21600, '/' );
-  						setcookie( 'session_key', $session_key, time( ) + 21600, '/' );
+  						// A new PHP session id on login, so one set before logging in can't be reused
+  						if( session_status( ) === PHP_SESSION_ACTIVE && !headers_sent( ) ): session_regenerate_id( true ); endif;
+
+  						auth_cookie( 'user_key', $user['key'], time( ) + 21600 );
+  						auth_cookie( 'session_key', $session_key, time( ) + 21600 );
 
   						$database->insert( 'session', [
    							'user_id' => $user['id'],
@@ -956,6 +985,9 @@
   						header( 'Location: /' );
 
    					else:
+
+  						rate_record( 'login_ip', $login_ip );
+  						rate_record( 'login_email', $login_email_key );
 
   						unset( $_POST['user_password'] );
 
@@ -978,6 +1010,9 @@
    					endif;
 
   				else:
+
+   					rate_record( 'login_ip', $login_ip );
+   					rate_record( 'login_email', $login_email_key );
 
    					unset( $_POST['user_password'] );
 
@@ -1031,8 +1066,8 @@
 
   		endif;
 
-  		setcookie( 'user_key', '', time( ) - 600, '/' );
-  		setcookie( 'session_key', '', time( ) - 600, '/' );
+  		auth_cookie( 'user_key', '', time( ) - 600, true );
+  		auth_cookie( 'session_key', '', time( ) - 600, true );
 
   	endif;
 
@@ -1159,8 +1194,8 @@
 
     			$session_key = generate_key( );
 
-    			setcookie( 'user_key', $user_key, time( ) + 21600, '/' );
-    			setcookie( 'session_key', $session_key, time( ) + 21600, '/' );
+    			auth_cookie( 'user_key', $user_key, time( ) + 21600 );
+    			auth_cookie( 'session_key', $session_key, time( ) + 21600 );
 
     			$database->insert( 'session', [
     				'user_id' => $user_id,
