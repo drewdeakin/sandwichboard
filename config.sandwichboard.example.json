@@ -1,0 +1,55 @@
+{
+  "mysql": {
+    "host": "localhost",
+    "database": "sandwichboard",
+    "username": "CHANGE_ME",
+    "password": "CHANGE_ME"
+  },
+  "site": {
+    "name": "Sandwichboard",
+    "title": "Sandwichboard",
+    "url": "https://sandwichboard.co.nz",
+    "domain": "sandwichboard.co.nz",
+    "modules": ["sandwichboard"]
+  },
+  "postmark": {
+    "token": "CHANGE_ME",
+    "from": "hello@sandwichboard.co.nz",
+    "stream": "outbound"
+  },
+  "notifications": {
+    "admin_email": "you@example.com",
+    "members": true
+  },
+  "geocoding": {
+    "contact_email": "you@example.com"
+  },
+  "security": {
+    "proxy_header": "",
+    "trusted_proxies": []
+  },
+  "place": {
+    "cron_key": "CHANGE_ME_long_random_string"
+  },
+  "recombee": {
+    "api": "CHANGE_ME",
+    "token": "CHANGE_ME"
+  },
+  "registration": {
+    "mode": "invite",
+    "invites_per_member": 3,
+    "invite_days": 14,
+    "min_account_days": 7,
+    "password_min": 8
+  },
+  "points": {
+    "review": 20,
+    "tip": 10,
+    "photo": 10,
+    "invite": 25
+  },
+  "forum": {
+    "trusted_after": 3,
+    "report_hold": 3
+  }
+}
