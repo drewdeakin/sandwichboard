@@ -478,7 +478,9 @@
       $path = '/events/' . $e['event_slug'] . '/';
       $headline = 'Your event "' . $e['event_title'] . '" has been approved and is now in the guide.';
 
-      if( !empty( $e['user_id'] ) && notify_member_target( (int) $e['user_id'] ) ) return notify_member( (int) $e['user_id'], 'Your event is live', $headline, $path );
+      // A member is told at their account address, if they haven't turned emails off. Never fall back to the contact
+      // address for them: that is the same inbox, and they said no.
+      if( !empty( $e['user_id'] ) ) return notify_member( (int) $e['user_id'], 'Your event is live', $headline, $path );
 
       $to = (string) ( $e['event_contact_email'] ?? '' );
 

@@ -15,6 +15,7 @@
   require_once __DIR__ . '/members.php';
   require_once __DIR__ . '/forum.php';
   require_once __DIR__ . '/gaynz/events.php';
+  require_once __DIR__ . '/gaynz/events-submit.php';
   require_once __DIR__ . '/gaynz/events-admin.php';
 
   // The home page: what's on soon, how to add an event, and the latest in the forum
