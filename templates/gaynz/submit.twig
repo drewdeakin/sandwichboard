@@ -1,0 +1,90 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Add an event – ' ~ site.title, 'description': 'Send us an event to list in the guide.' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/events/">Events</a></li>
+                    <li><span>Add an event</span></li>
+                  </ul>
+
+                  <h1>Add an event</h1>
+                  <p>Tell us what's on. {% if staff %}As staff, your events go straight into the guide.{% else %}We check every event before it goes in the guide, usually within a day or two.{% endif %}</p>
+
+                </div>
+
+              </div>
+{% if notice %}
+              <div class="row">
+
+                <div class="toast toast-{{ notice.type }}">
+                  <div class="toast-content">
+                    <p>{{ notice.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+{% if notice.type == 'success' %}
+              <div class="row">
+                <p><a class="btn" href="/events/submit/">Add another event</a> <a href="/events/">Back to what's on</a></p>
+              </div>
+{% else %}
+              <div class="row">
+
+                <form method="post" action="/events/submit/" novalidate>
+
+                  {{ csrf_field() }}
+{% if form.error.form %}
+                  <div class="toast toast-error">
+                    <div class="toast-content">
+                      <p>{{ form.error.form.0 }}</p>
+                    </div>
+                  </div>
+{% endif %}
+{% include "gaynz/partials/event-fields.twig" %}
+{% if account %}
+                  <p class="form-input-hint" style="display: block;">Sending as {{ account.username ?: 'your account' }}. We'll email you on your account address when it's up.</p>
+{% else %}
+
+                  <div class="form-group{% if form.error.event_contact_name %} has-error{% endif %}">
+                    <label class="form-label" for="event_contact_name">Your name</label>
+                    <input class="form-input" type="text" name="event_contact_name" id="event_contact_name" maxlength="{{ limits.name_max }}" value="{{ form.value.event_contact_name ?? '' }}" required>
+{% if form.error.event_contact_name %}
+                    <p class="form-input-hint">{{ form.error.event_contact_name.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_contact_email %} has-error{% endif %}">
+                    <label class="form-label" for="event_contact_email">Your email</label>
+                    <input class="form-input" type="email" name="event_contact_email" id="event_contact_email" maxlength="{{ limits.email_max }}" value="{{ form.value.event_contact_email ?? '' }}" required>
+                    <p class="form-input-hint" style="display: block;">Only used to reach you about this event. It isn't shown on the site. <a href="/login/">Log in</a> instead if you have an account.</p>
+{% if form.error.event_contact_email %}
+                    <p class="form-input-hint">{{ form.error.event_contact_email.0 }}</p>
+{% endif %}
+                  </div>
+{% endif %}
+
+                  <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                    <label>Leave this empty <input type="text" name="event_website" tabindex="-1" autocomplete="off" value=""></label>
+                  </div>
+
+                  <div class="form-group">
+                    <button class="btn">Send event &rarr;</button>
+                  </div>
+
+                </form>
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}
