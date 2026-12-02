@@ -1,0 +1,100 @@
+{# The event fields shared by the public form and the admin editor. Needs: form.value, form.error, options, limits, today. #}
+                  <div class="form-group{% if form.error.event_title %} has-error{% endif %}">
+                    <label class="form-label" for="event_title">Event name</label>
+                    <input class="form-input" type="text" name="event_title" id="event_title" maxlength="{{ limits.title_max }}" value="{{ form.value.event_title ?? '' }}" required>
+{% if form.error.event_title %}
+                    <p class="form-input-hint">{{ form.error.event_title.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_start_date or form.error.event_start_time %} has-error{% endif %}">
+                    <label class="form-label" for="event_start_date">Starts</label>
+                    <input class="form-input" type="date" name="event_start_date" id="event_start_date"{% if today %} min="{{ today }}"{% endif %} value="{{ form.value.event_start_date ?? '' }}" required style="width: auto; display: inline-block;">
+                    <input class="form-input" type="time" name="event_start_time" id="event_start_time" value="{{ form.value.event_start_time ?? '' }}" aria-label="Start time" style="width: auto; display: inline-block;">
+{% if form.error.event_start_date or form.error.event_start_time %}
+                    <p class="form-input-hint">{{ form.error.event_start_date.0 ?? form.error.event_start_time.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_end_date %} has-error{% endif %}">
+                    <label class="form-label" for="event_end_date">Ends <small>(optional)</small></label>
+                    <input class="form-input" type="date" name="event_end_date" id="event_end_date"{% if today %} min="{{ today }}"{% endif %} value="{{ form.value.event_end_date ?? '' }}" style="width: auto; display: inline-block;">
+                    <input class="form-input" type="time" name="event_end_time" id="event_end_time" value="{{ form.value.event_end_time ?? '' }}" aria-label="End time" style="width: auto; display: inline-block;">
+                    <p class="form-input-hint" style="display: block;">Leave the end blank if you're not sure. We'll assume a few hours.</p>
+{% if form.error.event_end_date %}
+                    <p class="form-input-hint">{{ form.error.event_end_date.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group">
+                    <label><input type="checkbox" name="event_all_day" value="1"{% if form.value.event_all_day %} checked{% endif %}> All day (times above are ignored)</label>
+                  </div>
+
+                  <div class="form-group{% if form.error.event_venue %} has-error{% endif %}">
+                    <label class="form-label" for="event_venue">Venue</label>
+                    <input class="form-input" type="text" name="event_venue" id="event_venue" maxlength="{{ limits.venue_max }}" value="{{ form.value.event_venue ?? '' }}">
+{% if form.error.event_venue %}
+                    <p class="form-input-hint">{{ form.error.event_venue.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_address %} has-error{% endif %}">
+                    <label class="form-label" for="event_address">Street address <small>(optional)</small></label>
+                    <input class="form-input" type="text" name="event_address" id="event_address" maxlength="{{ limits.address_max }}" value="{{ form.value.event_address ?? '' }}">
+{% if form.error.event_address %}
+                    <p class="form-input-hint">{{ form.error.event_address.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.city_id %} has-error{% endif %}">
+                    <label class="form-label" for="city_id">City</label>
+                    <select class="form-input" name="city_id" id="city_id">
+                      <option value="">Choose a city</option>
+{% for c in options.cities %}
+                      <option value="{{ c.city_id }}"{% if form.value.city_id == c.city_id %} selected{% endif %}>{{ c.city_name }}</option>
+{% endfor %}
+                    </select>
+{% if form.error.city_id %}
+                    <p class="form-input-hint">{{ form.error.city_id.0 }}</p>
+{% endif %}
+                  </div>
+{% if options.categories %}
+
+                  <div class="form-group{% if form.error.category_id %} has-error{% endif %}">
+                    <label class="form-label" for="category_id">Type of event <small>(optional)</small></label>
+                    <select class="form-input" name="category_id" id="category_id">
+                      <option value="">Choose a type</option>
+{% for c in options.categories %}
+                      <option value="{{ c.category_id }}"{% if form.value.category_id == c.category_id %} selected{% endif %}>{{ c.category_name }}</option>
+{% endfor %}
+                    </select>
+{% if form.error.category_id %}
+                    <p class="form-input-hint">{{ form.error.category_id.0 }}</p>
+{% endif %}
+                  </div>
+{% endif %}
+
+                  <div class="form-group{% if form.error.event_cost %} has-error{% endif %}">
+                    <label class="form-label" for="event_cost">Cost <small>(optional)</small></label>
+                    <input class="form-input" type="text" name="event_cost" id="event_cost" maxlength="{{ limits.cost_max }}" placeholder="Free, $20, koha..." value="{{ form.value.event_cost ?? '' }}">
+{% if form.error.event_cost %}
+                    <p class="form-input-hint">{{ form.error.event_cost.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_link %} has-error{% endif %}">
+                    <label class="form-label" for="event_link">Tickets or more information <small>(optional)</small></label>
+                    <input class="form-input" type="url" name="event_link" id="event_link" maxlength="{{ limits.link_max }}" placeholder="https://" value="{{ form.value.event_link ?? '' }}">
+{% if form.error.event_link %}
+                    <p class="form-input-hint">{{ form.error.event_link.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_description %} has-error{% endif %}">
+                    <label class="form-label" for="event_description">About the event <small>(optional)</small></label>
+                    <textarea class="form-input" name="event_description" id="event_description" rows="8" maxlength="{{ limits.desc_max }}">{{ form.value.event_description ?? '' }}</textarea>
+                    <p class="form-input-hint" style="display: block;">Plain text. Web addresses aren't made into links.</p>
+{% if form.error.event_description %}
+                    <p class="form-input-hint">{{ form.error.event_description.0 }}</p>
+{% endif %}
+                  </div>

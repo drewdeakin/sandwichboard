@@ -1,0 +1,70 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': e.event_title ~ ' – ' ~ site.title, 'description': e.event_description ? e.event_description|striptags|slice(0, 160) : e.when, 'robots': e.event_status == 'published' ? '' : 'noindex' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/events/">Events</a></li>
+                    <li><span>{{ e.event_title }}</span></li>
+                  </ul>
+
+                  <h1>{{ e.event_title }}</h1>
+
+                </div>
+
+              </div>
+{% if e.event_status == 'cancelled' %}
+              <div class="row">
+                <div class="toast toast-error"><div class="toast-content"><p>This event has been cancelled.</p></div></div>
+              </div>
+{% elseif e.event_status != 'published' %}
+              <div class="row">
+                <div class="toast toast-error"><div class="toast-content"><p>Only staff can see this. It's {{ e.status_label|lower }} and isn't in the guide. <a href="/admin/events/{{ e.event_id }}/edit">Edit</a></p></div></div>
+              </div>
+{% elseif e.is_past %}
+              <div class="row">
+                <div class="toast toast-error"><div class="toast-content"><p>This event has finished. <a href="/events/">See what's on</a></p></div></div>
+              </div>
+{% endif %}
+              <div class="row">
+
+                <p><strong>{{ e.when }}</strong></p>
+{% if e.event_venue or e.event_address or e.city_name %}
+                <p>{{ [e.event_venue, e.event_address, e.city_name]|filter(v => v)|join(', ') }}{% if e.maps_url %} <a href="{{ e.maps_url }}" target="_blank" rel="noopener">Map</a>{% endif %}</p>
+{% endif %}
+{% if e.event_cost %}
+                <p>Cost: {{ e.event_cost }}</p>
+{% endif %}
+{% if e.category_name %}
+                <p>{{ e.category_name }}</p>
+{% endif %}
+{% if e.event_description %}
+                <p>{{ e.event_description|nl2br }}</p>
+{% endif %}
+                <p>
+{% if e.event_link %}
+                  <a class="btn" href="{{ e.event_link }}" target="_blank" rel="nofollow noopener ugc">Tickets and information &rarr;</a>
+{% endif %}
+{% if e.event_status in ['published', 'cancelled'] %}
+                  <a href="{{ e.path }}calendar.ics">Add to calendar</a>
+{% endif %}
+                </p>
+
+              </div>
+
+            </section>
+
+{% endblock %}
+{% block script %}
+{% if jsonld %}
+<script type="application/ld+json">{{ jsonld|raw }}</script>
+{% endif %}
+{% endblock %}
