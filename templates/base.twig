@@ -34,18 +34,21 @@
 
                 <nav class="nav-main">
                   <a href="/">Home</a>
+                  <a href="/">Browse</a>
+                  <a href="/">Cities</a>
+                </nav>
+
+                <nav class="nav-user">
+{% if user %}
+                  <a href="/account/">Account</a>
+                  <a href="/logout/">Log out</a>
+{% else %}
+                  <a href="/waitlist/">Waitlist</a>
+                  <a href="/login/">Log in</a>
+{% endif %}
                 </nav>
 
               </div>
-
-            </div>
-            <div class="row">
-
-              <form action="/search/" method="get">
-
-                <input class="form-input" type="search" name="q" id="q" placeholder="Restaurant name..." value="">
-
-              </form>
 
             </div>
 

@@ -123,6 +123,8 @@
 
   }
 
+  $template->addGlobal( 'user', user( ) );
+
   function user_role( ) {
 
   	global $database;
