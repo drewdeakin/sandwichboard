@@ -1,0 +1,80 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'What\'s on – ' ~ site.title, 'description': 'Upcoming LGBTQ+ events across Aotearoa New Zealand.', 'robots': (pager.page > 1 or filters) ? 'noindex,follow' : '' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><span>Events</span></li>
+                  </ul>
+
+                  <h1>What's on</h1>
+                  <p>Upcoming events.{% if submit %} <a href="/events/submit/">Add an event</a>{% endif %}</p>
+
+                </div>
+
+              </div>
+
+              <div class="row">
+
+                <form method="get" action="/events/" style="margin-bottom: 1.5rem;">
+
+                  <input class="form-input" type="search" name="q" value="{{ f.q }}" placeholder="Search events..." aria-label="Search events" style="width: auto; display: inline-block;">
+                  <select class="form-input" name="when" aria-label="When" style="width: auto; display: inline-block;">
+                    <option value="">Any time</option>
+                    <option value="today"{% if f.when == 'today' %} selected{% endif %}>Today</option>
+                    <option value="weekend"{% if f.when == 'weekend' %} selected{% endif %}>This weekend</option>
+                    <option value="week"{% if f.when == 'week' %} selected{% endif %}>Next 7 days</option>
+                    <option value="month"{% if f.when == 'month' %} selected{% endif %}>This month</option>
+                  </select>
+{% if options.cities %}
+                  <select class="form-input" name="city" aria-label="City" style="width: auto; display: inline-block;">
+                    <option value="">All of New Zealand</option>
+{% for c in options.cities %}
+                    <option value="{{ c.city_slug }}"{% if f.city == c.city_slug %} selected{% endif %}>{{ c.city_name }}</option>
+{% endfor %}
+                  </select>
+{% endif %}
+{% if options.categories %}
+                  <select class="form-input" name="category" aria-label="Type of event" style="width: auto; display: inline-block;">
+                    <option value="">All types</option>
+{% for c in options.categories %}
+                    <option value="{{ c.category_slug }}"{% if f.category == c.category_slug %} selected{% endif %}>{{ c.category_name }}</option>
+{% endfor %}
+                  </select>
+{% endif %}
+                  <button class="btn">Show</button>
+{% if filters %}
+                  <a href="/events/">Clear</a>
+{% endif %}
+
+                </form>
+{% if days %}
+{% for day in days %}
+                <h2 style="margin-top: 1.5rem;">{{ day.label }}</h2>
+                <ul style="list-style: none; padding: 0;">
+{% for e in day.events %}
+                  <li style="padding: .75rem 0; border-top: 1px solid rgba(128,128,128,.25);">
+                    <small>{{ e.time_label }}{% if e.event_end - e.event_start >= 86400 %} (until {{ e.event_end|date('D j M') }}){% endif %}</small><br>
+                    <a href="{{ e.path }}"><strong>{{ e.event_title }}</strong></a>
+                    <br><small>{{ [e.event_venue, e.city_name]|filter(v => v)|join(', ') }}{% if e.event_cost %} · {{ e.event_cost }}{% endif %}{% if e.category_name %} · {{ e.category_name }}{% endif %}</small>
+                  </li>
+{% endfor %}
+                </ul>
+{% endfor %}
+{% else %}
+                <p>{% if filters %}Nothing matches that. <a href="/events/">See everything coming up.</a>{% else %}Nothing is listed yet.{% if submit %} <a href="/events/submit/">Add the first event</a>.{% endif %}{% endif %}</p>
+{% endif %}
+{% include "forum/pager.twig" %}
+              </div>
+
+            </section>
+
+{% endblock %}

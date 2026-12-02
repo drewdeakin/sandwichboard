@@ -1,0 +1,91 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><span>Events</span></li>
+                  </ul>
+
+                  <h1>Events</h1>
+                  <p>Approve events waiting in the queue, or add and edit them. Approving one puts it in the guide and, if there's an email address for the sender, tells them.</p>
+                  <p><a class="btn" href="/admin/events/add">Add an event</a></p>
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <p>
+{% for key, label in statuses %}
+                  <a href="/admin/events/?status={{ key }}"{% if key == status %} style="font-weight: bold;"{% endif %}>{{ label }} ({{ counts[key] }})</a>{% if not loop.last %} · {% endif %}
+{% endfor %}
+                </p>
+
+                <form method="get" action="/admin/events/" style="margin-bottom: 1rem;">
+                  <input type="hidden" name="status" value="{{ status }}">
+                  <input class="form-input" type="search" name="q" value="{{ q }}" placeholder="Search name or venue" aria-label="Search" style="width: auto; display: inline-block;">
+                  <button class="btn">Search</button>
+                </form>
+{% if events %}
+                <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
+                  <tbody>
+{% for e in events %}
+                    <tr>
+                      <td>
+                        <strong><a href="{{ e.path }}">{{ e.event_title }}</a></strong><br>
+                        {{ e.when }}<br>
+                        <small>{{ [e.event_venue, e.city_name]|filter(v => v)|join(', ') }}{% if e.event_cost %} · {{ e.event_cost }}{% endif %}</small>
+                      </td>
+                      <td>
+                        <small>Sent {{ e.event_created|date('j M Y, g:ia') }}{% if e.event_contact_name %}<br>by {{ e.event_contact_name }}{% endif %}{% if e.event_contact_email %} ({{ e.event_contact_email }}){% endif %}</small>
+                      </td>
+                      <td style="white-space: nowrap;">
+                        <form method="post" action="/admin/events/{{ e.event_id }}/status" style="margin: 0;">
+                          {{ csrf_field() }}
+                          <input type="hidden" name="back" value="{{ status }}">
+{% if e.event_status == 'pending' %}
+                          <button type="submit" name="action" value="publish">Publish</button>
+                          <button type="submit" name="action" value="reject">Reject</button>
+{% elseif e.event_status == 'published' %}
+                          <button type="submit" name="action" value="cancel">Cancelled</button>
+                          <button type="submit" name="action" value="pending">Unpublish</button>
+{% elseif e.event_status == 'cancelled' %}
+                          <button type="submit" name="action" value="publish">Reinstate</button>
+{% else %}
+                          <button type="submit" name="action" value="publish">Publish</button>
+{% endif %}
+                          <a href="/admin/events/{{ e.event_id }}/edit">Edit</a>
+                        </form>
+                      </td>
+                    </tr>
+{% endfor %}
+                  </tbody>
+                </table>
+{% else %}
+                <p>{% if q %}No events match that.{% elseif status == 'pending' %}Nothing is waiting.{% else %}No events here.{% endif %}</p>
+{% endif %}
+{% include "forum/pager.twig" %}
+              </div>
+
+            </section>
+
+{% endblock %}

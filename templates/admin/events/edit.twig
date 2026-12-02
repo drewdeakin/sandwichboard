@@ -1,0 +1,91 @@
+{% extends "base.twig" %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <ul class="breadcrumbs">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/admin/">Manage</a></li>
+                    <li><a href="/admin/events/">Events</a></li>
+                    <li><span>{{ event ? 'Edit' : 'Add' }}</span></li>
+                  </ul>
+
+                  <h1>{{ event ? event.event_title : 'Add an event' }}</h1>
+{% if event %}
+                  <p><a href="{{ event.path }}">View on the site</a> · Address: {{ event.path }} (it doesn't change if you rename the event)</p>
+{% endif %}
+
+                </div>
+
+              </div>
+{% if toast %}
+              <div class="row">
+
+                <div class="toast toast-{{ toast.type }}">
+                  <div class="toast-content">
+                    <p>{{ toast.message }}</p>
+                  </div>
+                </div>
+
+              </div>
+{% endif %}
+              <div class="row">
+
+                <form method="post" action="{{ event ? '/admin/events/' ~ event.event_id ~ '/edit' : '/admin/events/add' }}" novalidate>
+
+                  {{ csrf_field() }}
+{% if form.error.form %}
+                  <div class="toast toast-error">
+                    <div class="toast-content">
+                      <p>{{ form.error.form.0 }}</p>
+                    </div>
+                  </div>
+{% endif %}
+                  <div class="form-group">
+                    <label class="form-label" for="event_status">Status</label>
+                    <select class="form-input" name="event_status" id="event_status" style="width: auto;">
+{% for key, label in statuses %}
+                      <option value="{{ key }}"{% if (form.value.event_status ?? 'published') == key %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+                    </select>
+                  </div>
+{% include "gaynz/partials/event-fields.twig" %}
+
+                  <div class="form-group{% if form.error.event_contact_name %} has-error{% endif %}">
+                    <label class="form-label" for="event_contact_name">Contact name <small>(private)</small></label>
+                    <input class="form-input" type="text" name="event_contact_name" id="event_contact_name" maxlength="{{ limits.name_max }}" value="{{ form.value.event_contact_name ?? '' }}">
+{% if form.error.event_contact_name %}
+                    <p class="form-input-hint">{{ form.error.event_contact_name.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group{% if form.error.event_contact_email %} has-error{% endif %}">
+                    <label class="form-label" for="event_contact_email">Contact email <small>(private; they're told when it's published)</small></label>
+                    <input class="form-input" type="email" name="event_contact_email" id="event_contact_email" maxlength="{{ limits.email_max }}" value="{{ form.value.event_contact_email ?? '' }}">
+{% if form.error.event_contact_email %}
+                    <p class="form-input-hint">{{ form.error.event_contact_email.0 }}</p>
+{% endif %}
+                  </div>
+
+                  <div class="form-group">
+                    <button class="btn">Save</button>
+                    <a href="/admin/events/">Cancel</a>
+                  </div>
+
+                </form>
+{% if event %}
+                <form method="post" action="/admin/events/{{ event.event_id }}/delete" style="margin-top: 2rem;" onsubmit="return confirm('Delete this event permanently?');">
+                  {{ csrf_field() }}
+                  <button type="submit">Delete this event</button>
+                </form>
+{% endif %}
+              </div>
+
+            </section>
+
+{% endblock %}

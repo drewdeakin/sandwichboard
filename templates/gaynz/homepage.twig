@@ -1,0 +1,58 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': site.title, 'description': 'LGBTQ+ events and community in Aotearoa New Zealand.' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <h1>{{ site.title }}</h1>
+                  <p>What's on and who's talking, across Aotearoa.</p>
+
+                </div>
+
+              </div>
+{% if events_on %}
+              <div class="row">
+
+                <h2>Coming up</h2>
+{% if events %}
+                <ul style="list-style: none; padding: 0;">
+{% for e in events %}
+                  <li style="padding: .75rem 0; border-top: 1px solid rgba(128,128,128,.25);">
+                    <small>{{ e.event_start|date('D j M') }}, {{ e.time_label }}</small><br>
+                    <a href="{{ e.path }}"><strong>{{ e.event_title }}</strong></a>
+                    <br><small>{{ [e.event_venue, e.city_name]|filter(v => v)|join(', ') }}</small>
+                  </li>
+{% endfor %}
+                </ul>
+                <p><a class="btn" href="/events/">All events{% if total > events|length %} ({{ total }}){% endif %} &rarr;</a>{% if submit %} <a href="/events/submit/">Add an event</a>{% endif %}</p>
+{% else %}
+                <p>Nothing is listed yet.{% if submit %} <a href="/events/submit/">Add the first event</a>.{% endif %}</p>
+{% endif %}
+
+              </div>
+{% endif %}
+{% if forum_on and threads %}
+              <div class="row">
+
+                <h2>In the forum</h2>
+                <ul style="list-style: none; padding: 0;">
+{% for t in threads %}
+                  <li style="padding: .5rem 0; border-top: 1px solid rgba(128,128,128,.25);">
+                    <a href="/forum/thread/{{ t.thread_id }}/">{{ t.thread_title }}</a>
+                    <small>by {{ t.user_username ?: 'a former member' }}</small>
+                  </li>
+{% endfor %}
+                </ul>
+                <p><a href="/forum/">Go to the forum &rarr;</a></p>
+
+              </div>
+{% endif %}
+            </section>
+
+{% endblock %}

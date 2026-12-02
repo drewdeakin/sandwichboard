@@ -1,0 +1,22 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Event not found – ' ~ site.title, 'robots': 'noindex' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <h1>We can't find that event</h1>
+                  <p>It may have been removed. <a href="/events/">See what's on</a>.</p>
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}
