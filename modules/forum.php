@@ -21,6 +21,8 @@
 
   notify_waiting_source( 'forum posts', 'forum_post', 'post_status', '/admin/forum/' );
 
+  site_nav_add( 'Forum', '/forum/' );
+
   $sitemap['forum'] = [ 'title' => 'Forum', 'url' => '/forum/', 'priority' => 0.4, 'freq' => 'daily' ];
 
   // ===========================================================================
