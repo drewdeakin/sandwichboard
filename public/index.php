@@ -62,6 +62,13 @@
 
   require dirname( __DIR__, 1 ) . '/lib/security.php';
 
+  // Helpers, database checks and email that every site shares
+  // (Each module also requires what it uses, once, so load order never matters)
+
+  require_once dirname( __DIR__, 1 ) . '/lib/site.php';
+  require_once dirname( __DIR__, 1 ) . '/lib/schema.php';
+  require_once dirname( __DIR__, 1 ) . '/lib/notify.php';
+
   $router->set404( function( ) {
 
     header( $_SERVER['SERVER_PROTOCOL'] . ' 404 Not Found' );
@@ -532,11 +539,22 @@
 
     if( file_exists( $module_file ) ):
 
-      require $module_file;
+      require_once $module_file;
 
     endif;
 
   }
+
+  // Manage > Setup goes last on the dashboard, after whatever the modules added
+  if( isset( $manage['setup'] ) ):
+
+    $setup_tile = $manage['setup'];
+
+    unset( $manage['setup'] );
+
+    $manage['setup'] = $setup_tile;
+
+  endif;
 
   // Account
 
@@ -705,6 +723,9 @@
   			]);
 
         account_log( $current['id'], "password_updated" );
+
+        // Anyone else signed in to this account (another device, or someone who found the old password) is signed out
+        $database->delete( 'session', [ 'user_id' => $current['id'], 'session_key[!]' => (string) ( $_COOKIE['session_key'] ?? '' ) ] );
 
   			echo $template->render( 'user/account.twig', [
   				"account" => $current,
@@ -997,7 +1018,7 @@
    							],
    							'toast' => [
   								'type' => 'warning',
-  								'message' => 'Oops! That password doesn\'t look right. Give it another go?',
+  								'message' => 'Oops! That email or password doesn\'t look right. Give it another go?',
                   'actions' => [
                     [
                       'href' => '/password/forgot/',
@@ -1014,6 +1035,9 @@
    					rate_record( 'login_ip', $login_ip );
    					rate_record( 'login_email', $login_email_key );
 
+   					// Same time and same words as a wrong password, so this page can't be used to find out who has an account
+   					password_verify( (string) $_POST['user_password'], '$2y$10$' . str_repeat( 'a', 53 ) );
+
    					unset( $_POST['user_password'] );
 
    					echo $template->render( 'user/login.twig', [
@@ -1021,8 +1045,14 @@
    					  'value' => $_POST,
   						],
   						'toast' => [
-   							'type' => 'error',
-   							'message' => 'Hmm, we couldn\'t find an account with that email. Want to double-check for typos?',
+   							'type' => 'warning',
+   							'message' => 'Oops! That email or password doesn\'t look right. Give it another go?',
+                'actions' => [
+                  [
+                    'href' => '/password/forgot/',
+                    'label' => 'Forgotten your password?'
+                  ]
+                ]
   						],
    					]);
 
@@ -1049,7 +1079,7 @@
 
   // Logout
 
-  $router->get( '/logout', function ( ) {
+  function perform_logout( ) {
 
   	global $database;
 
@@ -1072,6 +1102,28 @@
   	endif;
 
   	header( 'Location: /' );
+
+  }
+
+  // A link or page on another site mustn't be able to log someone out: a cross-site request gets a confirmation
+  // button instead. Ordinary links on this site (and browsers that don't say where a request came from) log out at once.
+  $router->get( '/logout', function ( ) {
+
+  	if( ( $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '' ) === 'cross-site' && user( ) ):
+
+  		echo '<!doctype html><meta charset="utf-8"><title>Log out</title><form method="post" action="/logout">' . csrf_field( ) . '<p>Log out?</p><button type="submit">Log out</button> <a href="/">Cancel</a></form>';
+
+  		return;
+
+  	endif;
+
+  	perform_logout( );
+
+  });
+
+  $router->post( '/logout', function ( ) {
+
+  	perform_logout( );
 
   });
 
@@ -1135,6 +1187,15 @@
 
     		global $config, $database, $template;
 
+    		// Sign-up attempts per address, always on
+    		if( function_exists( 'rate_allow' ) && !rate_allow( 'register_ip', client_ip( ), 20, 3600 ) ):
+
+    			echo $template->render( 'user/register.twig', [ 'toast' => [ 'type' => 'error', 'message' => 'Too many attempts from this address. Please try again later.' ] ] );
+
+    			return;
+
+    		endif;
+
     		if( empty( $_POST['user_name'] ) ):
 
     			$_POST['user_name'] = '';
@@ -1171,26 +1232,68 @@
 
     			}, 'user_email' )->message( 'An account with that email address exists. Would you like to <a href=\'/login/\'>log in</a>?' );
 
-    		$validator->rule( 'lengthMin', 'user_password', 6);
+    		$validator->rule( 'lengthMin', 'user_password', password_min_length( ) );
+
+    		$validator->rule( 'lengthMax', 'user_password', 72 );
 
     		$validator->labels([
     			'user_email' => 'Email Address',
     			'user_password' => 'Password',
     		]);
 
-    		if( $validator->validate( ) ):
+    		// Sites with usernames (modules/members.php) ask for one at sign-up
+    		$username = null;
+    		$username_error = null;
+
+    		if( function_exists( 'username_validate' ) && function_exists( 'site_has_feature' ) && site_has_feature( 'usernames' ) ):
+
+    			$username_input = trim( (string) ( $_POST['user_username'] ?? '' ) );
+
+    			if( $username_input === '' ):
+
+    				$username_error = 'Choose a username.';
+
+    			else:
+
+    				[ $username_error, $username ] = username_validate( $username_input, 0 );
+
+    			endif;
+
+    		endif;
+
+    		$valid = $validator->validate( );
+    		$errors = $validator->errors( );
+
+    		if( $username_error ): $errors['user_username'] = [ $username_error ]; $valid = false; endif;
+
+    		if( $valid ):
 
     			$user_key = generate_key( );
 
-    			$database->insert( 'user', [
-    				'user_key' => $user_key,
-    				'user_email' => $_POST['user_email'],
-    				'user_password' => password_hash( $_POST['user_password'], PASSWORD_DEFAULT, ),
-    				'user_created' => time( ),
-    				'user_updated' => time( ),
-    			]);
+    			try {
+
+    				$database->insert( 'user', [
+    					'user_key' => $user_key,
+    					'user_email' => $_POST['user_email'],
+    					'user_password' => password_hash( $_POST['user_password'], PASSWORD_DEFAULT, ),
+    					'user_created' => time( ),
+    					'user_updated' => time( ),
+    				] + ( $username !== null ? [ 'user_username' => $username ] : [ ] ) );
+
+    			} catch( \Throwable $e ) {
+
+    				// Two people racing for the same email address or username
+    				echo $template->render( 'user/register.twig', [
+    					'form' => [ 'error' => [ 'user_email' => [ 'That email address or username was just taken. Please check and try again.' ] ], 'value' => $_POST ],
+    				]);
+
+    				return;
+
+    			}
 
     			$user_id = $database->id( );
+
+    			account_log( (int) $user_id, 'account_registered' );
 
     			$session_key = generate_key( );
 
@@ -1209,7 +1312,7 @@
 
     			echo $template->render( 'user/register.twig', [
     				'form' => [
-    					'error' => $validator->errors( ),
+    					'error' => $errors,
     					'value' => $_POST,
     				],
     			]);

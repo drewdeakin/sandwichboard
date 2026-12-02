@@ -53,7 +53,6 @@ CREATE TABLE IF NOT EXISTS forum_report (
   KEY report_status (report_status, report_created)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One starter board. Add or rename boards under Manage > Forum. (Sandwichboard's own starter boards: sql/forum-sandwichboard-boards.sql)
 INSERT IGNORE INTO forum_board (board_slug, board_name, board_description, board_order) VALUES
-  ('general', 'General', 'Anything food and eating-out related.', 1),
-  ('where-should-i-eat', 'Where should I eat?', 'Ask for recommendations: say the city, the occasion and your budget.', 2),
-  ('feedback', 'About this site', 'Ideas, problems and questions about Sandwichboard.', 3);
+  ('general', 'General', 'Chat about anything.', 1);

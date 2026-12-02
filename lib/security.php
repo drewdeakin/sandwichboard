@@ -5,9 +5,8 @@
   *
   * Required from public/index.php after the config, database, template and router exist.
   *
-  * config.json (all optional):
+  * CSRF is checked on every POST, always. config.json (all optional):
   *   "security": {
-  *     "csrf": true,                         // enforce CSRF on every POST (a module can also switch this on)
   *     "proxy_header": "HTTP_X_FORWARDED_FOR", // only if the site sits behind a proxy/CDN: which header holds the visitor's IP
   *     "trusted_proxies": [ "10.0.0.1" ]     // optional: only believe that header when the request comes from one of these
   *   }
@@ -100,25 +99,6 @@
 
   }
 
-  // Switch enforcement on (a module calls csrf_enforce( true ) when its templates all carry the token)
-  function csrf_enforce( ?bool $on = null ) {
-
-    global $config;
-
-    static $enforce = null;
-
-    if( $on !== null ): $enforce = $on; endif;
-
-    if( $enforce === null ):
-
-      try { $enforce = (bool) $config->get( 'security.csrf' ); } catch( \Throwable $e ) { $enforce = false; }
-
-    endif;
-
-    return $enforce;
-
-  }
-
   function csrf_reject( ) {
 
     http_response_code( 403 );
@@ -148,7 +128,7 @@
   // ===========================================================================
   // Rate limiting
   // ===========================================================================
-  // Attempts are rows in rate_hit (sql/security-hardening.sql). If the table isn't there the limits quietly switch
+  // Attempts are rows in the rate_hit table. If the table isn't there the limits quietly switch
   // off rather than locking anyone out.
 
   function rate_key( string $value ) {
@@ -216,7 +196,7 @@
 
     $router->before( 'POST', '/.*', function( ) {
 
-      if( csrf_enforce( ) && !csrf_valid( ) ):
+      if( !csrf_valid( ) ):
 
         csrf_reject( );
 

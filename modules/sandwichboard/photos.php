@@ -3,7 +3,7 @@
   /**
   * Part 8d: photos submitted by members.
   *
-  * Loaded from the end of modules/sandwichboard.php. Needs sql/part-8d.sql (the image_user_id column).
+  * Loaded from the end of modules/sandwichboard.php. Needs the image_user_id column (the 'photos' feature in schema.php).
   *
   * A member adds a photo from a place's page. It is re-encoded exactly like an admin upload (so metadata such as
   * GPS is stripped), saved as Pending with the member's username as the credit, and shows publicly once an admin
@@ -19,19 +19,7 @@
   // Is the image_user_id column there yet?
   function photo_ready( ) {
 
-    global $database;
-
-    try {
-
-      $database->has( 'place_image', [ 'image_user_id' => 0 ] );
-
-      return true;
-
-    } catch( \Throwable $e ) {
-
-      return false;
-
-    }
+    return schema_ready( 'photos' );
 
   }
 
@@ -205,6 +193,8 @@
 
       $_SESSION['photo_notice'] = [ 'type' => 'success', 'message' => 'Thanks! Your photo will appear once it has been approved.' ];
 
+      if( function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new photo' ); endif;
+
     } catch( \Throwable $e ) {
 
       @unlink( $dir . $filename );
@@ -292,6 +282,8 @@
 
   $router->before( 'GET|POST', '/admin/photos.*', $place_guard );
 
+  schema_guard( '/admin/photos.*', 'photos', true );
+
   $router->mount( '/admin/photos', function( ) use ( $router ) {
 
     $router->get( '/', function( ) {
@@ -357,6 +349,8 @@
       endif;
 
       if( function_exists( 'points_sync_image' ) ): points_sync_image( (int) $row['image_id'] ); endif;
+
+      if( $action === 'publish' && function_exists( 'notify_photo_published' ) ): notify_photo_published( (int) $row['image_id'], $row['image_status'] ); endif;
 
       $back( 'success', $action === 'publish' ? 'Published.' : ( $action === 'hide' ? 'Hidden.' : 'Deleted.' ) );
 

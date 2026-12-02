@@ -16,24 +16,6 @@
   // Settings
   // ===========================================================================
 
-  function reg_setting( string $key, $default = null ) {
-
-    global $config;
-
-    try {
-
-      $value = ( isset( $config ) && is_object( $config ) ) ? $config->get( $key ) : null;
-
-    } catch( \Throwable $e ) {
-
-      $value = null;
-
-    }
-
-    return $value ?? $default;
-
-  }
-
   // open: anyone can sign up. invite: needs a code. closed: nobody (not even with a code).
   function registration_mode( ) {
 
@@ -54,90 +36,9 @@
 
   }
 
-  // Used by index.php's change-password route as well as registration
-  function password_min_length( ) {
-
-    return max( 6, (int) reg_setting( 'registration.password_min', 8 ) );
-
-  }
-
-  function site_base_url( ) {
-
-    $url = reg_setting( 'site.url' );
-
-    if( is_string( $url ) && preg_match( '#^https?://[a-z0-9.-]+(:\d+)?$#i', rtrim( $url, '/' ) ) ):
-
-      return rtrim( $url, '/' );
-
-    endif;
-
-    $host = (string) ( $_SERVER['HTTP_HOST'] ?? '' );
-
-    if( !preg_match( '/^[a-z0-9.-]+(:\d+)?$/i', $host ) ): return ''; endif;
-
-    return ( ( $_SERVER['HTTPS'] ?? '' ) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://' ) . $host;
-
-  }
-
-  function site_display_name( ) {
-
-    return (string) reg_setting( 'site.name', 'Sandwichboard' );
-
-  }
-
   // ===========================================================================
   // Email (Postmark)
   // ===========================================================================
-
-  /**
-  * Sends one email through Postmark. Returns [ bool $ok, string $error ].
-  * Tests can set $GLOBALS['mail_transport'] to a callable( $to, $subject, $text, $html ) instead.
-  */
-  function mail_send( string $to, string $subject, string $text, string $html = '' ) {
-
-    if( isset( $GLOBALS['mail_transport'] ) && is_callable( $GLOBALS['mail_transport'] ) ):
-
-      return call_user_func( $GLOBALS['mail_transport'], $to, $subject, $text, $html );
-
-    endif;
-
-    $token = (string) reg_setting( 'postmark.token', '' );
-    $from = (string) reg_setting( 'postmark.from', '' );
-
-    if( $token === '' || $from === '' ): return [ false, 'Email isn\'t set up yet.' ]; endif;
-
-    if( !function_exists( 'curl_init' ) ): return [ false, 'curl isn\'t available.' ]; endif;
-
-    $body = [ 'From' => $from, 'To' => $to, 'Subject' => $subject, 'TextBody' => $text, 'MessageStream' => (string) reg_setting( 'postmark.stream', 'outbound' ) ];
-
-    if( $html !== '' ): $body['HtmlBody'] = $html; endif;
-
-    $ch = curl_init( 'https://api.postmarkapp.com/email' );
-
-    curl_setopt_array( $ch, [
-      CURLOPT_POST => true,
-      CURLOPT_RETURNTRANSFER => true,
-      CURLOPT_TIMEOUT => 8,
-      CURLOPT_CONNECTTIMEOUT => 4,
-      CURLOPT_HTTPHEADER => [ 'Accept: application/json', 'Content-Type: application/json', 'X-Postmark-Server-Token: ' . $token ],
-      CURLOPT_POSTFIELDS => json_encode( $body ),
-    ] );
-
-    $response = curl_exec( $ch );
-    $status = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-    $err = curl_error( $ch );
-
-    curl_close( $ch );
-
-    if( $response === false ): return [ false, $err ?: 'Couldn\'t reach the email service.' ]; endif;
-
-    $data = json_decode( (string) $response, true );
-
-    if( $status === 200 && is_array( $data ) && (int) ( $data['ErrorCode'] ?? 1 ) === 0 ): return [ true, '' ]; endif;
-
-    return [ false, is_array( $data ) && !empty( $data['Message'] ) ? (string) $data['Message'] : 'The email service refused it.' ];
-
-  }
 
   function invite_email( string $to, string $link, int $days, ?string $inviter ) {
 
@@ -893,6 +794,9 @@
   $router->before( 'GET|POST', '/admin/waitlist.*', $place_guard );
   $router->before( 'GET|POST', '/admin/invites.*', $place_guard );
 
+  schema_guard( '/admin/waitlist.*', 'invites', true );
+  schema_guard( '/admin/invites.*', 'invites', true );
+
   function admin_back( string $default, string $type, string $message ) {
 
     flash_set( $type, $message );
@@ -900,16 +804,6 @@
     $to = (string) ( $_POST['return'] ?? '' );
 
     header( 'Location: ' . ( preg_match( '#^/admin/(waitlist|invites)/(\?[A-Za-z0-9=&%_.-]*)?$#', $to ) ? $to : $default ) );
-
-  }
-
-  function admin_pager( int $total, int $page, int $per, string $path, array $params ) {
-
-    $pages = max( 1, (int) ceil( $total / $per ) );
-    $page = max( 1, min( $pages, $page ) );
-    $url = function( int $n ) use ( $path, $params ) { return $path . '?' . http_build_query( array_filter( $params + [ 'page' => $n ], fn( $v ) => $v !== '' && $v !== null && $v !== 1 || false ) ); };
-
-    return [ 'page' => $page, 'total_pages' => $pages, 'total' => $total, 'offset' => ( $page - 1 ) * $per, 'prev' => $page > 1 ? $url( $page - 1 ) : null, 'next' => $page < $pages ? $url( $page + 1 ) : null ];
 
   }
 
@@ -1170,8 +1064,4 @@
 
   endif;
 
-  if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addFunction' ) ):
-
-    $template->addFunction( new \Twig\TwigFunction( 'invite_panel', function( ) { return invite_panel( ); } ) );
-
-  endif;
+  site_twig( 'invite_panel', function( ) { return invite_panel( ); } );

@@ -1,14 +1,27 @@
 <?php
 
   /**
-  * A basic forum: boards, threads, replies, reports, and moderation.
+  * A basic forum: boards, threads, replies, reports, and moderation. Shared by every site: a site turns it on by
+  * listing "forum" in site.modules (or by requiring this file from its own module).
   *
-  * Loaded from the end of modules/sandwichboard.php. Needs sql/forum.sql.
+  * Its tables are the 'forum' feature (sql/forum.sql); until they exist every forum page says it isn't available
+  * yet. It needs the usernames feature (modules/members.php), which it loads itself.
   *
   * Members with a username can start threads and reply. A member's first few posts wait for approval; staff
   * posts never do. A post reported by enough different members is held for review. Authors can delete their own
   * posts; staff can hide, restore, delete, lock and pin.
   */
+
+  require_once dirname( __DIR__ ) . '/lib/site.php';
+  require_once dirname( __DIR__ ) . '/lib/schema.php';
+  require_once dirname( __DIR__ ) . '/lib/notify.php';
+  require_once __DIR__ . '/members.php';
+
+  schema_register( 'forum', [ 'label' => 'Forum', 'sql' => 'sql/forum.sql', 'needs' => [ 'forum_board' => [ ], 'forum_thread' => [ ], 'forum_post' => [ ], 'forum_report' => [ ] ] ] );
+
+  notify_waiting_source( 'forum posts', 'forum_post', 'post_status', '/admin/forum/' );
+
+  $sitemap['forum'] = [ 'title' => 'Forum', 'url' => '/forum/', 'priority' => 0.4, 'freq' => 'daily' ];
 
   // ===========================================================================
   // Settings and small helpers
@@ -177,13 +190,15 @@
 
     global $database;
 
-    $post = $database->get( 'forum_post', [ 'post_id', 'thread_id' ], [ 'post_id' => $post_id ] );
+    $post = $database->get( 'forum_post', [ 'post_id', 'thread_id', 'post_status' ], [ 'post_id' => $post_id ] );
 
     if( !$post ) return false;
 
     $database->update( 'forum_post', [ 'post_status' => $status ], [ 'post_id' => $post_id ] );
 
     forum_thread_refresh( (int) $post['thread_id'] );
+
+    if( $status === 'published' && function_exists( 'notify_forum_published' ) ): notify_forum_published( (int) $post_id, $post['post_status'] ); endif;
 
     return true;
 
@@ -209,6 +224,8 @@
   // ===========================================================================
   // Public pages
   // ===========================================================================
+
+  schema_guard( '/forum.*', 'forum', false );
 
   $router->mount( '/forum', function( ) use ( $router ) {
 
@@ -353,6 +370,8 @@
 
       forum_thread_refresh( (int) $id );
 
+      if( !$live && function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new forum reply' ); endif;
+
       forum_notice( 'success', $live ? 'Posted.' : 'Thanks! Your reply will appear once a moderator has approved it. After a few approved posts, yours go live straight away.' );
 
       forum_redirect( $live ? $back . '?' . http_build_query( [ 'page' => (int) ceil( (int) $database->count( 'forum_post', [ 'thread_id' => $id, 'post_status' => 'published' ] ) / $limits['per_page'] ) ] ) . '#post-' . $post_id : $back );
@@ -383,6 +402,8 @@
         if( (int) $database->count( 'forum_report', [ 'post_id' => $post_id, 'report_status' => 'open' ] ) >= forum_limits( )['report_hold'] ):
 
           forum_post_set_status( (int) $post_id, 'pending' );
+
+          if( function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A reported forum post' ); endif;
 
         endif;
 
@@ -522,6 +543,8 @@
 
       if( !$done || !$thread_id ): forum_notice( 'error', 'That couldn\'t be saved. Please try again.' ); forum_redirect( $back ); return; endif;
 
+      if( !$live && function_exists( 'notify_admin_waiting' ) ): notify_admin_waiting( 'A new forum thread' ); endif;
+
       if( $live ):
 
         forum_notice( 'success', 'Your thread is up.' );
@@ -550,7 +573,9 @@
     'stat' => 'waiting',
   ];
 
-  $router->before( 'GET|POST', '/admin/forum.*', $place_guard );
+  $router->before( 'GET|POST', '/admin/forum.*', 'admin_guard' );
+
+  schema_guard( '/admin/forum.*', 'forum', true );
 
   function forum_admin_back( string $type, string $message, string $default = '/admin/forum/' ) {
 
@@ -714,3 +739,28 @@
     $template->addFunction( new \Twig\TwigFunction( 'forum_staff', function( ) { return forum_is_staff( ); } ) );
 
   endif;
+
+  // Called after a post's status may have changed; emails the author only when it has just become published
+  function notify_forum_published( int $post_id, ?string $old_status ) {
+
+    global $database;
+
+    try {
+
+      $post = $database->get( 'forum_post', [ 'post_id', 'user_id', 'thread_id', 'post_first', 'post_status' ], [ 'post_id' => $post_id ] );
+
+      if( !$post || $post['post_status'] !== 'published' || $old_status === 'published' ) return false;
+
+      $thread = $database->get( 'forum_thread', [ 'thread_title' ], [ 'thread_id' => $post['thread_id'] ] );
+
+      return notify_member( (int) $post['user_id'], 'Your ' . ( $post['post_first'] ? 'thread' : 'reply' ) . ' is live', 'Your ' . ( $post['post_first'] ? 'thread' : 'reply in' ) . ' "' . ( $thread['thread_title'] ?? 'the forum' ) . '" has been approved and is now on the forum.', '/forum/thread/' . (int) $post['thread_id'] . '/#post-' . $post_id );
+
+    } catch( \Throwable $e ) {
+
+      return false;
+
+    }
+
+  }
+
+?>

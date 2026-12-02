@@ -1,0 +1,26 @@
+{% extends "base.twig" %}
+
+{% set meta = { 'title': 'Not available yet – ' ~ site.title, 'robots': 'noindex' } %}
+
+{% block main %}
+
+            <section>
+
+              <div class="row">
+
+                <div class="title-text">
+
+                  <h1>{{ message }}</h1>
+{% if admin %}
+                  <p>It needs a database update first. <a href="/admin/setup/">See what's needed</a>.</p>
+{% else %}
+                  <p>Please check back soon. <a href="/">Back to the home page</a></p>
+{% endif %}
+
+                </div>
+
+              </div>
+
+            </section>
+
+{% endblock %}

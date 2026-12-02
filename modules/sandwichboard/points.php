@@ -305,6 +305,8 @@
 
   $router->before( 'GET|POST', '/admin/points.*', $place_guard );
 
+  schema_guard( '/admin/points.*', 'points', true );
+
   function points_back( string $path, string $type, string $message ) {
 
     flash_set( $type, $message );
@@ -384,7 +386,7 @@
 
       else:
 
-        points_back( $back, 'error', 'It couldn\'t be saved. Has sql/part-9ab.sql been run?' );
+        points_back( $back, 'error', 'It couldn\'t be saved. Please try again.' );
 
       endif;
 
@@ -424,7 +426,7 @@
 
       } catch( \Throwable $e ) {
 
-        points_back( '/admin/points/', 'error', 'It couldn\'t run. Has sql/part-9ab.sql been run?' );
+        points_back( '/admin/points/', 'error', 'It couldn\'t run. Please try again.' );
 
       }
 
@@ -436,10 +438,6 @@
   // Twig
   // ===========================================================================
 
-  if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addFunction' ) ):
-
-    $template->addFunction( new \Twig\TwigFunction( 'points_panel', function( ) { return points_panel( ); } ) );
-
-  endif;
+  site_twig( 'points_panel', function( ) { return points_panel( ); } );
 
   require __DIR__ . '/rewards.php';
