@@ -9,6 +9,7 @@
   site_feature( 'invites' );
   site_feature( 'points' );
   site_feature( 'reviews' );
+  site_search_set( '/search/', 'Restaurant name...' );
 
   $sitemap['sandwichboard'] = [
     'title' => 'Explore',

@@ -230,6 +230,49 @@
 
   }
 
+  // ===========================================================================
+  // The page header: brand, navigation and search box
+  // ===========================================================================
+
+  // The name shown top left: "site.domain" if set, else the site's address without https://, else its name
+  function site_brand( ) {
+
+    $domain = trim( (string) reg_setting( 'site.domain', '' ) );
+
+    if( $domain !== '' ) return $domain;
+
+    $host = (string) parse_url( site_base_url( ), PHP_URL_HOST );
+
+    return $host !== '' ? $host : site_display_name( );
+
+  }
+
+  // A module adds a link to the header: site_nav_add( 'Events', '/events/' ). Home is always first.
+  function site_nav_add( string $label, string $href ) {
+
+    $GLOBALS['site_nav'][] = [ 'label' => $label, 'href' => $href ];
+
+  }
+
+  function site_nav( ) {
+
+    return array_merge( [ [ 'label' => 'Home', 'href' => '/' ] ], $GLOBALS['site_nav'] ?? [ ] );
+
+  }
+
+  // A module says where the header's search box goes and what it asks for. No search set means no box.
+  function site_search_set( string $action, string $placeholder, string $field = 'q' ) {
+
+    $GLOBALS['site_search'] = [ 'action' => $action, 'placeholder' => $placeholder, 'field' => $field ];
+
+  }
+
+  function site_search( ) {
+
+    return $GLOBALS['site_search'] ?? null;
+
+  }
+
   /**
   * The shared account and registration templates call a few functions that only some sites have (usernames,
   * invites, points). Twig refuses to draw a template that calls a function it doesn't know, even inside an
@@ -245,6 +288,9 @@
   if( isset( $template ) && is_object( $template ) && method_exists( $template, 'addFunction' ) ):
 
     $template->addFunction( new \Twig\TwigFunction( 'account_csrf', function( ) { return review_csrf( ); } ) );
+    $template->addFunction( new \Twig\TwigFunction( 'site_brand', function( ) { return site_brand( ); } ) );
+    $template->addFunction( new \Twig\TwigFunction( 'site_nav', function( ) { return site_nav( ); } ) );
+    $template->addFunction( new \Twig\TwigFunction( 'site_search', function( ) { return site_search( ); } ) );
 
     foreach( [ 'current_username' => null, 'username_wait_days' => 0, 'username_rules' => [ ], 'invite_panel' => null, 'points_panel' => null ] as $site_twig_name => $site_twig_default ):
 

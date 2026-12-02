@@ -4,11 +4,14 @@
 
       <meta charset="utf-8">
 
-      <title></title>
+      <title>{{ meta.title ?? site.title }}</title>
 
       <link rel="stylesheet" href="/asset/css/style.css">
 
-      <meta name="description" content="">
+      <meta name="description" content="{{ meta.description ?? '' }}">
+{% if meta.robots is defined and meta.robots %}
+      <meta name="robots" content="{{ meta.robots }}">
+{% endif %}
       <meta name="viewport" content="width=device-width">
       <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -31,24 +34,29 @@
 
                 <button class="toggle-button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
 
-                <a href="/">sandwichboard.co.nz</a>
+                <a href="/">{{ site_brand() }}</a>
 
                 <nav class="nav-main">
-                  <a href="/">Home</a>
+{% for item in site_nav() %}
+                  <a href="{{ item.href }}">{{ item.label }}</a>
+{% endfor %}
                 </nav>
 
               </div>
 
             </div>
+{% set header_search = site_search() %}
+{% if header_search %}
             <div class="row">
 
-              <form action="/search/" method="get">
+              <form action="{{ header_search.action }}" method="get">
 
-                <input class="form-input" type="search" name="q" id="q" placeholder="Restaurant name..." value="">
+                <input class="form-input" type="search" name="{{ header_search.field }}" id="q" placeholder="{{ header_search.placeholder }}" value="">
 
               </form>
 
             </div>
+{% endif %}
 
           </header>
           <main>

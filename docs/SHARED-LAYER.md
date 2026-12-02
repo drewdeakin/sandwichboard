@@ -30,6 +30,10 @@ Every `lib/` and shared module file does `require_once` for what it uses, so loa
 - `site_twig( 'name', fn )`: gives a real job to a template function the shared templates call but only some sites have (`current_username`, `invite_panel`, `points_panel`...). Until a module does, the function returns nothing, so the page still draws.
 - `$manage['key'] = [ label, href, icon, count, stat ]`: a dashboard tile. Manage > Setup is always last.
 - `$sitemap['key'] = [ title, url, priority, freq ]`.
+- `site_nav_add( 'Events', '/events/' )`: a link in the header (Home is always first). The forum module adds its own.
+- `site_search_set( '/events/', 'Search events...' )`: where the header search box goes and its placeholder. A site that sets none has no box.
+- The header brand is `site.domain` from config if set, otherwise the site's address without `https://`, otherwise its name (`site_brand()`).
+- A page template can set `meta` (`{% set meta = { 'title': ..., 'description': ..., 'robots': 'noindex' } %}`) and `base.twig` writes the title, description and robots tags; without it the title is `site.title`.
 - `$router->before( 'GET|POST', '/admin/thing.*', 'admin_guard' )`: staff only.
 
 ## Turning a module on for a site
