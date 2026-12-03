@@ -2,7 +2,9 @@
 
 PHP (Medoo, Twig 3, Bramus Router, Valitron, Noodlehaus Config). One codebase, several sites; the site is chosen by `site.modules` in `config.json`.
 
-- Read `docs/SHARED-LAYER.md` first. The rule: the core, `lib/` and the shared modules (`members`, `forum`) know nothing about any one site; site-specific code goes in `modules/<site>.php` and `modules/<site>/`.
+- Read `docs/SHARED-LAYER.md` first. Other docs: `docs/CONFIG.md` (every `config.json` key; examples are `config.*.example.json`), `docs/GAYNZ.md`, `docs/FORUM.md`.
+- Sites: `modules/sandwichboard.php` + `modules/sandwichboard/`; `modules/gaynz.php` + `modules/gaynz/`. `members` and `forum` are shared. `config.json` is gitignored; never commit it.
+- The rule: the core, `lib/` and the shared modules (`members`, `forum`) know nothing about any one site; site-specific code goes in `modules/<site>.php` and `modules/<site>/`.
 - Routes: module routes are registered before the core ones and the first match wins. Bramus `before()` guards run on every matching request.
 - Every POST is checked for a CSRF token (`lib/security.php`): forms need `{{ csrf_field() }}`, fetch calls send `X-CSRF-Token`. There is no switch to turn this off.
 - A feature's tables are checked before its pages run (`lib/schema.php`). Register new features with `schema_register()` and guard their routes with `schema_guard()`. Messages shown to visitors never name SQL files.

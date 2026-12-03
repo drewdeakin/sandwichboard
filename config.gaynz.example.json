@@ -1,0 +1,35 @@
+{
+  "mysql": {
+    "host": "localhost",
+    "database": "gaynz",
+    "username": "CHANGE_ME",
+    "password": "CHANGE_ME"
+  },
+  "site": {
+    "name": "GayNZ",
+    "title": "GayNZ",
+    "url": "https://gaynz.com",
+    "domain": "gaynz.com",
+    "modules": ["gaynz"]
+  },
+  "postmark": {
+    "token": "CHANGE_ME",
+    "from": "hello@gaynz.com",
+    "stream": "outbound"
+  },
+  "notifications": {
+    "admin_email": "you@example.com",
+    "members": true
+  },
+  "security": {
+    "proxy_header": "",
+    "trusted_proxies": []
+  },
+  "events": {
+    "submits_per_day": 5
+  },
+  "forum": {
+    "trusted_after": 3,
+    "report_hold": 3
+  }
+}
