@@ -22,7 +22,6 @@ Only `mysql` and `site` are needed to start. Everything else is optional and has
 | `geocoding.contact_email` | `postmark.from` | Contact address sent to Nominatim for address lookups (Sandwichboard). |
 | `security.proxy_header` | empty | Header holding the real client IP, e.g. `HTTP_X_FORWARDED_FOR` or `HTTP_CF_CONNECTING_IP`. Leave empty if not behind a proxy. |
 | `security.trusted_proxies` | empty | Proxy IPs allowed to set that header. If empty, any sender is trusted, so fill it in. |
-| `place.cron_key` | none | Secret for `/cron/place-ratings?key=...`. Without it the URL returns 404. |
 | `recombee.api`, `.token` | none | Recombee database and private token (region ap-se). |
 | `registration.mode` | `invite` | `open`, `invite` or `closed` (Sandwichboard). |
 | `registration.invites_per_member` | 3 | Invites each member gets. |
