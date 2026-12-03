@@ -28,9 +28,6 @@
     "proxy_header": "",
     "trusted_proxies": []
   },
-  "place": {
-    "cron_key": "CHANGE_ME_long_random_string"
-  },
   "recombee": {
     "api": "CHANGE_ME",
     "token": "CHANGE_ME"
