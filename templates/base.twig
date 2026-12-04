@@ -18,6 +18,9 @@
     </head>
 
     <body>
+{% if maintenance_on is defined and maintenance_on %}
+      <div style="background: #fff3cd; color: #5c4600; padding: 8px 16px; text-align: center; font-size: 14px;">The site is closed for maintenance: only admins can see it. <a href="/admin/setup">Open it from Manage &gt; Setup</a> when you've tested.</div>
+{% endif %}
 
       <div id="menu">
 

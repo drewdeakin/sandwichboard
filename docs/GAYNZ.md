@@ -3,7 +3,7 @@
 GayNZ is a site module on the shared layer (see `docs/SHARED-LAYER.md`): `modules/gaynz.php` plus `modules/gaynz/`. It has the events guide and the forum.
 
 ## Turning it on
-1. Run `sql/gaynz.sql` (the `event` table) and, for the forum, `sql/forum.sql`. Until a feature's tables exist its pages say "This part of the site isn't available yet" and **Manage > Setup** lists what's missing.
+1. Run `php bin/update.php` (see `docs/UPDATING.md`). It applies the GayNZ updates, including `0004-gaynz-events.sql` (the `event` table) and `0003-all-forum.sql` (the forum). Until a feature's tables exist its pages say "This part of the site isn't available yet" and **Manage > Setup** lists what's missing.
 2. In `config.json`: `"site": { "name": "GayNZ", "url": "https://gaynz.com", "domain": "gaynz.com", "title": "GayNZ", "modules": [ "gaynz" ] }`. The `gaynz` module loads usernames and the forum itself.
 3. Add event types under **Manage > Category** with Type `event` (Party, Quiz, Pride...). They're optional; the type drop-down only appears once some exist.
 4. Cities come from the shared city table.

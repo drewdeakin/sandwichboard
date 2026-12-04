@@ -1,6 +1,6 @@
 # Gaps work
 
-Run `sql/gaps.sql` (adds `user.user_notify_email`). Everything works without it; the member switch just stays hidden.
+Applied by `php bin/update.php` (see `docs/UPDATING.md`): `sql/migrations/0002-all-gaps.sql` (adds `user.user_notify_email`). Everything works without it; the member switch just stays hidden.
 
 ## Fixed
 - **Photo credits** follow the member: a member's photo is credited by their current username, "Former member" if the account is deleted. Admin-added photos keep the typed credit. The gallery editor ignores credit edits on member photos.

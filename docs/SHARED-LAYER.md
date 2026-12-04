@@ -51,5 +51,5 @@ Every `lib/` and shared module file does `require_once` for what it uses, so loa
 - `templates/sandwichboard/unavailable.twig` is now `templates/unavailable.twig`.
 - Sign-up on the core `/register/` route now matches Sandwichboard's: password minimum from `registration.password_min` (default 8), at most 72 characters, a username when the site has usernames, 20 attempts per address per hour, and the sign-up is written to the account log. It always sends the CSRF token.
 - The core module loader uses `require_once`.
-- `sql/forum.sql` now seeds one neutral board. Sandwichboard's other two are in `sql/forum-sandwichboard-boards.sql` (run it after `sql/forum.sql` if you haven't set up the forum yet).
+- `sql/migrations/0003-all-forum.sql` now seeds one neutral board. Sandwichboard's other two are in `sql/migrations/0005-sandwichboard-forum-boards.sql` (the update script runs it after `0003-all-forum.sql`).
 - No config change is needed on Sandwichboard.

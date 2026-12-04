@@ -15,7 +15,14 @@
                   </ul>
 
                   <h1>Setup</h1>
-                  <p>Each feature needs some database tables or columns. Anything marked "Needs setup" stays switched off, without errors, until its SQL file has been run.</p>
+                  <p>Each feature needs some database tables or columns. Anything marked "Needs setup" stays switched off, without errors, until its update has been applied. Run <code>php bin/update.php</code> on the server to apply them (see docs/UPDATING.md).</p>
+{% if maintenance %}
+                  <form method="post" action="/admin/setup/open">
+                    {{ csrf_field() }}
+                    <p><strong>The site is closed to visitors.</strong> Only admins can see it. Once you've checked everything below shows Ready and tested the site:</p>
+                    <button type="submit">Open the site to visitors</button>
+                  </form>
+{% endif %}
 
                 </div>
 
@@ -25,7 +32,7 @@
 
                 <table class="table-data" cellpadding="0" cellspacing="0" style="width: 100%;">
                   <thead>
-                    <tr><th>Feature</th><th>Status</th><th>What's missing</th><th>Run this</th></tr>
+                    <tr><th>Feature</th><th>Status</th><th>What's missing</th><th>Update file</th></tr>
                   </thead>
                   <tbody>
 {% for f in features %}

@@ -1,6 +1,6 @@
 # Security hardening
 
-Run `sql/security-hardening.sql` (creates `rate_hit`). Everything else works without it: if the table is missing, rate limits simply switch off.
+Applied by `php bin/update.php` (see `docs/UPDATING.md`): `sql/migrations/0001-all-security-hardening.sql` (creates `rate_hit`). Everything else works without it: if the table is missing, rate limits simply switch off.
 
 ## What changed
 - **Keys:** `generate_key()` now uses `random_int()` instead of `rand()` (same alphabet and length, so no database change).

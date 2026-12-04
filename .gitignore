@@ -3,3 +3,4 @@ cache/
 public/adminer.php
 public/uploads/
 vendor/
+backups/

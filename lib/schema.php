@@ -182,13 +182,26 @@
 
     endforeach;
 
-    echo $template->render( 'admin/setup/homepage.twig', [ 'features' => $rows ] );
+    require_once __DIR__ . '/maintenance.php';
+
+    echo $template->render( 'admin/setup/homepage.twig', [ 'features' => $rows, 'maintenance' => maintenance_active( ) ] );
+
+  });
+
+  // Opens the site again after an update (see docs/UPDATING.md). CSRF is checked like every POST.
+  $router->post( '/admin/setup/open', function( ) {
+
+    require_once __DIR__ . '/maintenance.php';
+
+    if( maintenance_set( false ) ): flash_set( 'success', 'The site is open to visitors.' ); else: flash_set( 'error', 'The site couldn\'t be reopened. Is the cache folder writable?' ); endif;
+
+    header( 'Location: /admin/setup' );
 
   });
 
   // Features every site has -------------------------------------------------------
 
-  schema_register( 'notifications', [ 'label' => 'Email preferences', 'sql' => 'sql/gaps.sql', 'needs' => [ 'user' => [ 'user_notify_email' ] ] ] );
-  schema_register( 'rate_limits', [ 'label' => 'Rate limiting', 'sql' => 'sql/security-hardening.sql', 'needs' => [ 'rate_hit' => [ ] ] ] );
+  schema_register( 'notifications', [ 'label' => 'Email preferences', 'sql' => 'sql/migrations/0002-all-gaps.sql', 'needs' => [ 'user' => [ 'user_notify_email' ] ] ] );
+  schema_register( 'rate_limits', [ 'label' => 'Rate limiting', 'sql' => 'sql/migrations/0001-all-security-hardening.sql', 'needs' => [ 'rate_hit' => [ ] ] ] );
 
 ?>

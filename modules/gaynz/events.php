@@ -4,7 +4,7 @@
   * The GayNZ events guide: what's on, a page for each event, and a calendar download. Events are added and approved by
   * staff in Manage > Events (events-admin.php); the public form for sending one in is events-submit.php.
   *
-  * Its table is the 'events' feature (sql/gaynz.sql); until it exists every events page says it isn't available yet.
+  * Its table is the 'events' feature (sql/migrations/0004-gaynz-events.sql); until it exists every events page says it isn't available yet.
   *
   * Times are stored as Unix timestamps and always have an end (a missing end is filled in when saved), so "still on"
   * is simply end >= now. Everything typed and shown is in the app timezone, Pacific/Auckland.
@@ -14,7 +14,7 @@
   require_once dirname( __DIR__, 2 ) . '/lib/schema.php';
   require_once dirname( __DIR__, 2 ) . '/lib/notify.php';
 
-  schema_register( 'events', [ 'label' => 'Events', 'sql' => 'sql/gaynz.sql', 'needs' => [ 'event' => [ ] ] ] );
+  schema_register( 'events', [ 'label' => 'Events', 'sql' => 'sql/migrations/0004-gaynz-events.sql', 'needs' => [ 'event' => [ ] ] ] );
 
   notify_waiting_source( 'events', 'event', 'event_status', '/admin/events/' );
 
