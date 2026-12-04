@@ -1,6 +1,6 @@
 # Forum
 
-Run `sql/forum.sql` (creates the tables and one starter board, General; add or rename boards under Manage > Forum. Sandwichboard's other two starter boards are in `sql/forum-sandwichboard-boards.sql`). The forum is a shared module, so any site can use it: list `forum` in `site.modules` (Sandwichboard loads it from its own module). Code: `modules/forum.php`, templates in `templates/forum/` and `templates/admin/forum/`.
+Applied by `php bin/update.php` (see `docs/UPDATING.md`): `sql/migrations/0003-all-forum.sql` (creates the tables and one starter board, General; add or rename boards under Manage > Forum. Sandwichboard's other two starter boards are in `sql/migrations/0005-sandwichboard-forum-boards.sql`). The forum is a shared module, so any site can use it: list `forum` in `site.modules` (Sandwichboard loads it from its own module). Code: `modules/forum.php`, templates in `templates/forum/` and `templates/admin/forum/`.
 
 ## Members
 - `/forum/` lists boards, `/forum/<board>/` its threads (pinned first, then latest activity), `/forum/thread/<id>/` a thread with replies.

@@ -4,7 +4,7 @@
   * A basic forum: boards, threads, replies, reports, and moderation. Shared by every site: a site turns it on by
   * listing "forum" in site.modules (or by requiring this file from its own module).
   *
-  * Its tables are the 'forum' feature (sql/forum.sql); until they exist every forum page says it isn't available
+  * Its tables are the 'forum' feature (sql/migrations/0003-all-forum.sql); until they exist every forum page says it isn't available
   * yet. It needs the usernames feature (modules/members.php), which it loads itself.
   *
   * Members with a username can start threads and reply. A member's first few posts wait for approval; staff
@@ -17,7 +17,7 @@
   require_once dirname( __DIR__ ) . '/lib/notify.php';
   require_once __DIR__ . '/members.php';
 
-  schema_register( 'forum', [ 'label' => 'Forum', 'sql' => 'sql/forum.sql', 'needs' => [ 'forum_board' => [ ], 'forum_thread' => [ ], 'forum_post' => [ ], 'forum_report' => [ ] ] ] );
+  schema_register( 'forum', [ 'label' => 'Forum', 'sql' => 'sql/migrations/0003-all-forum.sql', 'needs' => [ 'forum_board' => [ ], 'forum_thread' => [ ], 'forum_post' => [ ], 'forum_report' => [ ] ] ] );
 
   notify_waiting_source( 'forum posts', 'forum_post', 'post_status', '/admin/forum/' );
 

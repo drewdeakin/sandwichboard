@@ -53,6 +53,6 @@ CREATE TABLE IF NOT EXISTS forum_report (
   KEY report_status (report_status, report_created)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- One starter board. Add or rename boards under Manage > Forum. (Sandwichboard's own starter boards: sql/forum-sandwichboard-boards.sql)
+-- One starter board. Add or rename boards under Manage > Forum. (Sandwichboard's own starter boards: 0005-sandwichboard-forum-boards.sql)
 INSERT IGNORE INTO forum_board (board_slug, board_name, board_description, board_order) VALUES
   ('general', 'General', 'Chat about anything.', 1);

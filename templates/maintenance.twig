@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-NZ">
+  <head>
+    <meta charset="utf-8">
+    <title>Back soon - {{ site.title ?? site.name ?? 'Back soon' }}</title>
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width">
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #fafafa; color: #222; text-align: center; padding: 16px; }
+      main { max-width: 32rem; }
+      h1 { margin: 0 0 12px; font-size: 1.75rem; }
+      p { margin: 0 0 8px; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Back soon</h1>
+      <p>{{ site.name ?? 'The site' }} is having a quick update. Please check back in a few minutes.</p>
+    </main>
+  </body>
+</html>

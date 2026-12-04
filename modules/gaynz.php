@@ -4,7 +4,7 @@
   * GayNZ.com: the events guide, a form to send an event in, and the forum. Turn it on with "gaynz" in site.modules.
   *
   * Everything shared (accounts, usernames, forum, email, database checks) comes from lib/ and modules/members.php and
-  * modules/forum.php; this file only adds what is GayNZ's own. Needs sql/gaynz.sql and, for the forum, sql/forum.sql.
+  * modules/forum.php; this file only adds what is GayNZ's own. Needs sql/migrations/0004-gaynz-events.sql and, for the forum, sql/migrations/0003-all-forum.sql.
   */
 
   require_once dirname( __DIR__ ) . '/lib/site.php';

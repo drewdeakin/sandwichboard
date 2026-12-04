@@ -68,6 +68,7 @@
   require_once dirname( __DIR__, 1 ) . '/lib/site.php';
   require_once dirname( __DIR__, 1 ) . '/lib/schema.php';
   require_once dirname( __DIR__, 1 ) . '/lib/notify.php';
+  require_once dirname( __DIR__, 1 ) . '/lib/maintenance.php';
 
   $router->set404( function( ) {
 
@@ -532,6 +533,9 @@
     endif;
 
   }
+
+  // Maintenance mode: visitors see "back soon", signed-in admins carry on (lib/maintenance.php)
+  maintenance_gate( );
 
   foreach( $config->get( 'site.modules' ) ?? [] as $module_name ) {
 
